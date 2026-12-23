@@ -30,7 +30,7 @@ for (const city of cities) {
   const get = (selector: string) => card.querySelector<HTMLElement>(selector)!
   const link = (selector: string) => card.querySelector<HTMLAnchorElement>(selector)!
   card.id = 'proyecto-' + city.id
-  if (['cdmx-atlas', 'cdmx-time-travel-eagle'].includes(city.id)) {
+  if (['cdmx-atlas', 'cdmx-time-travel-eagle', 'monterrey-atlas-regio'].includes(city.id)) {
     const image = new Image()
     image.alt = ''
     image.src = './' + city.id + '.webp'
