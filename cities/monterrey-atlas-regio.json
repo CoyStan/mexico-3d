@@ -1,0 +1,36 @@
+{
+  "id": "monterrey-atlas-regio",
+  "name": "Monterrey · Atlas Regio",
+  "state": "Nuevo León",
+  "kind": "atlas",
+  "center": [
+    -100.3161,
+    25.6866
+  ],
+  "summary": "La zona metropolitana de Monterrey en 3D, de García a Juárez, frente al Cerro de la Silla y la Sierra Madre, con 27 monumentos, buscador de colonias y calles, sol por hora y datos abiertos.",
+  "stats": {
+    "edificios 3D": "1,169,045",
+    "capas de datos": "20",
+    "monumentos": "27"
+  },
+  "engine": "MapLibre + Three.js",
+  "live_url": "https://glicerico.github.io/atlas-regio/",
+  "repo_url": "https://github.com/glicerico/atlas-regio",
+  "author": {
+    "name": "glicerico",
+    "handle": "@glicerico",
+    "github": "https://github.com/glicerico"
+  },
+  "data_sources": [
+    "INEGI",
+    "OpenStreetMap",
+    "Overture Maps",
+    "Google Open Buildings",
+    "CENAPRED y CONAGUA",
+    "SINAICA",
+    "Copernicus Sentinel-2",
+    "Landsat"
+  ],
+  "license": "Código GPL-3.0-or-later, modelos CC BY 4.0. Cada fuente conserva sus términos.",
+  "status": "beta"
+}
