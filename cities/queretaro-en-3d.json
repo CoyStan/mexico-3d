@@ -1,0 +1,24 @@
+{
+  "id": "queretaro-en-3d",
+  "name": "Querétaro en 3D",
+  "state": "Querétaro",
+  "kind": "game",
+  "center": [-100.385, 20.593],
+  "summary": "Recorre Los Arcos, Bernardo Quintana, Alameda Hidalgo, Gómez Morín y el Centro Histórico de Querétaro en la camioneta de El Ánimo, un March '13 o un QroBus.",
+  "stats": {
+    "edificios": "6,712",
+    "arcos": "74",
+    "calles": "1,158"
+  },
+  "engine": "Three.js + Vite",
+  "live_url": "https://queretaro-en-3d.vercel.app/",
+  "repo_url": "https://github.com/isaaccapitanachi/queretaro-en-3d",
+  "author": {
+    "name": "Isaac Capitanachi",
+    "handle": "@isaaccapitanachi",
+    "github": "https://github.com/isaaccapitanachi"
+  },
+  "data_sources": ["OpenStreetMap"],
+  "license": "MIT",
+  "status": "live"
+}
