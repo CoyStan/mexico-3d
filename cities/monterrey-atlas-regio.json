@@ -7,14 +7,14 @@
     -100.3161,
     25.6866
   ],
-  "summary": "La zona metropolitana de Monterrey en 3D, de García a Juárez, frente al Cerro de la Silla y la Sierra Madre, con 27 monumentos, buscador de colonias y calles, sol por hora y datos abiertos.",
+  "summary": "La zona metropolitana de Monterrey en 3D, de García a Juárez, frente al Cerro de la Silla y la Sierra Madre, con 84 monumentos, buscador de colonias y calles, sol por hora y datos abiertos.",
   "stats": {
-    "edificios 3D": "1,169,045",
-    "capas de datos": "20",
-    "monumentos": "27"
+    "edificios 3D": "1,168,798",
+    "capas de datos": "24",
+    "monumentos": "84"
   },
   "engine": "MapLibre + Three.js",
-  "live_url": "https://glicerico.github.io/atlas-regio/",
+  "live_url": "https://atlas-monterrey.com/",
   "repo_url": "https://github.com/glicerico/atlas-regio",
   "author": {
     "name": "glicerico",
