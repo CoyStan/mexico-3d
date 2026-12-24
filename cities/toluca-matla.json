@@ -1,0 +1,16 @@
+{
+  "id": "toluca-matla",
+  "name": "Toluca · Matla, transporte del Valle",
+  "state": "Estado de México",
+  "kind": "viewer",
+  "center": [-99.6557, 19.2826],
+  "summary": "Simulación de una red de autobuses propuesta para el Valle de Toluca, sobre mapa con edificios en 3D. Propuesta ciudadana, no oficial.",
+  "stats": {"líneas": "94", "municipios": "16", "viajes en un martes simulado": "1,064,685"},
+  "engine": "MapLibre GL + Three.js",
+  "live_url": "https://transportedetoluca.cesargdm.com/simulador/",
+  "repo_url": null,
+  "author": {"name": "cesargdm", "handle": "@cesargdm", "github": "https://github.com/cesargdm"},
+  "data_sources": ["INEGI Censo 2020", "INEGI DENUE", "OSM", "Derroteros de la Secretaría de Movilidad del Estado de México"],
+  "license": "Código no publicado. Datos de OpenStreetMap bajo ODbL.",
+  "status": "beta"
+}
