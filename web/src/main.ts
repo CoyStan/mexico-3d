@@ -33,6 +33,7 @@ for (const city of cities) {
   if ([
     'cdmx-atlas', 'cdmx-time-travel-eagle', 'monterrey-atlas-regio',
     'bajo-mexico-sismos', 'queretaro-en-3d', 'tren-maya-3d',
+    'guadalajara-agua', 'tampico-3d', 'toluca-matla',
   ].includes(city.id)) {
     const image = new Image()
     image.alt = ''
