@@ -2,7 +2,7 @@
 
 **[Explora el mapa en https://coystan.github.io/mexico-3d/](https://coystan.github.io/mexico-3d/)**
 
-¿Cómo se ve tu calle desde el cielo? En [Atlas CDMX](https://radar-normativo.com.mx/cdmx/) puedes recorrer las 16 alcaldías. En [Time-Travel Eagle](https://coystan.github.io/cdmx-time-travel-eagle/) puedes volar de Tenochtitlan a la ciudad actual. Queremos conocer tu ciudad también.
+¿Cómo se ve tu calle desde el cielo? En [Atlas CDMX](https://radar-normativo.com.mx/cdmx/) puedes recorrer las 16 alcaldías. En [CDMX Eagle](https://nim442.github.io/cdmx-eagle/) de nim442 puedes volar sobre Tenochtitlan en 1519. Queremos conocer tu ciudad también.
 
 México 3D es un catálogo federado. Cada equipo aloja su visor, modelos y teselas en su propio repositorio o servidor. Aquí compartimos el [registro ligero de proyectos](cities/), el [portal interactivo](web/), un [estándar para monumentos](spec/LANDMARK_SPEC.md) y un [kit nacional de datos abiertos](starter/). Una ciudad puede tener muchos proyectos.
 

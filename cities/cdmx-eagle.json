@@ -1,0 +1,16 @@
+{
+  "id": "cdmx-eagle",
+  "name": "Tenochtitlan 1519 · CDMX Eagle",
+  "state": "Ciudad de México",
+  "kind": "game",
+  "center": [-99.1332, 19.4326],
+  "summary": "Vuela como un águila sobre Tenochtitlan en 1519, recorriendo canales, calzadas, mercados y templos en WebGPU. Requiere Chrome de escritorio con WebGPU y descarga inicial de ~305 MB.",
+  "stats": {"año": "1519", "modos de vuelo": "2", "geometría y arte": "305 MB"},
+  "engine": "WebGPU sin librerías",
+  "live_url": "https://nim442.github.io/cdmx-eagle/",
+  "repo_url": "https://github.com/nim442/cdmx-eagle",
+  "author": {"name": "nim442", "handle": "@eminimnim", "github": "https://github.com/nim442"},
+  "data_sources": ["INEGI Relieve Continental 2016", "Mapzen Terrain Tiles", "Poly Haven (CC0)", "Referencias UNAM e INAH"],
+  "license": "Código MIT. Fuentes de terreno y texturas bajo sus respectivas licencias.",
+  "status": "live"
+}

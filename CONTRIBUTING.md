@@ -6,7 +6,7 @@
 
 1. Haz un [fork](https://github.com/CoyStan/mexico-3d/fork). En GitHub también puedes crear un archivo nuevo y pegar el contenido de [la plantilla](cities/_template.example.json).
 2. Guarda tu copia en `cities/<id>.json`. Elige un identificador único en minúsculas sin acentos, con números y guiones entre palabras. Si tu ciudad ya aparece, añade el nombre del proyecto al identificador.
-3. Sigue el [esquema](spec/city.schema.json) y la [ficha del juego](cities/cdmx-time-travel-eagle.json). Deja las dos plantillas originales intactas.
+3. Sigue el [esquema](spec/city.schema.json) y la [ficha del juego](cities/cdmx-eagle.json). Deja las dos plantillas originales intactas.
 4. Abre un PR contra `main` con tu archivo. La integración continua comprobará el registro y compilará el portal. Revisaremos enlaces y créditos antes de integrar la ficha.
 
 ## Qué incluir

@@ -31,7 +31,7 @@ for (const city of cities) {
   const link = (selector: string) => card.querySelector<HTMLAnchorElement>(selector)!
   card.id = 'proyecto-' + city.id
   if ([
-    'cdmx-atlas', 'cdmx-time-travel-eagle', 'monterrey-atlas-regio',
+    'cdmx-atlas', 'cdmx-eagle', 'monterrey-atlas-regio',
     'bajo-mexico-sismos', 'queretaro-en-3d', 'tren-maya-3d',
     'guadalajara-agua', 'tampico-3d', 'toluca-matla',
   ].includes(city.id)) {
