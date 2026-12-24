@@ -1,0 +1,24 @@
+{
+  "id": "guadalajara-agua",
+  "name": "Guadalajara en 3D",
+  "state": "Jalisco",
+  "kind": "atlas",
+  "center": [-103.3475, 20.6771],
+  "summary": "La zona metropolitana a escala real, de día y de noche: 1.5 millones de edificios, diez monumentos modelados uno por uno, la barranca, los ríos, las presas y las plantas que tratan su agua. Requiere WebGL2.",
+  "stats": {
+    "edificios": "1,539,146",
+    "monumentos": "10",
+    "área construida": "201 km²"
+  },
+  "engine": "WebGL2 sin librerías",
+  "live_url": "https://aguagdl.com/guadalajara-3d",
+  "repo_url": "https://github.com/Ricardope3/agua-gdl",
+  "author": {
+    "name": "Agua GDL",
+    "handle": "@espinhonza",
+    "github": "https://github.com/Ricardope3"
+  },
+  "data_sources": ["Overture Maps", "OpenStreetMap", "Google Open Buildings 2.5D", "Microsoft", "INEGI", "Meta y WRI"],
+  "license": "Código MIT. Edificios y calles: ODbL. Alturas y árboles: CC BY 4.0. Relieve y ríos: términos de libre uso del INEGI.",
+  "status": "live"
+}
