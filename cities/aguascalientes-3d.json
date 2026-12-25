@@ -1,0 +1,16 @@
+{
+  "id": "aguascalientes-3d",
+  "name": "Aguascalientes · Atlas 3D",
+  "state": "Aguascalientes",
+  "kind": "atlas",
+  "center": [-102.2964, 21.88082],
+  "summary": "Explora el Centro Histórico, San Marcos, Tres Centurias y el Cerro del Muerto. Consulta las alturas de edificios y recorre la ciudad a distintas horas del día.",
+  "stats": {"edificios": "413,223", "árboles": "201,790", "sitios en 3D": "8"},
+  "engine": "MapLibre GL JS + Three.js",
+  "live_url": "https://radar-normativo.com.mx/ags/",
+  "repo_url": null,
+  "author": {"name": "CoyStan", "handle": "@QuetzalRG", "github": "https://github.com/CoyStan"},
+  "data_sources": ["Overture Maps", "OpenStreetMap", "Google Open Buildings Temporal", "INEGI", "Copernicus GLO-30"],
+  "license": "Código privado. Datos vectoriales derivados bajo ODbL. Cada fuente conserva sus términos.",
+  "status": "live"
+}
