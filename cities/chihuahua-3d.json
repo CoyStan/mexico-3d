@@ -1,0 +1,33 @@
+{
+  "id": "chihuahua-3d",
+  "name": "Chihuahua · Atlas 3D",
+  "state": "Chihuahua",
+  "kind": "atlas",
+  "center": [-106.0774, 28.6359],
+  "summary": "Explora el valle de Chihuahua en 3D con alturas medidas reales (INEGI MDE y Google 2.5D, 82% de 422,692 edificios), relieve del Cerro Grande, 35 monumentos históricos y 5 audioguías.",
+  "stats": {
+    "edificios 3D": "422,692",
+    "monumentos": "35",
+    "audioguías": "5"
+  },
+  "engine": "MapLibre + Three.js",
+  "live_url": "https://odisea.ai/chihuahua",
+  "repo_url": "https://github.com/davidscmx/chihuahua-3d",
+  "author": {
+    "name": "David (Odisea)",
+    "handle": "@david_at_odisea",
+    "github": "https://github.com/davidscmx"
+  },
+  "data_sources": [
+    "Overture Maps",
+    "INEGI (MDE 1.5 m y 5 m)",
+    "Google Open Buildings 2.5D Temporal",
+    "OpenStreetMap",
+    "Copernicus DEM",
+    "Microsoft Building Footprints",
+    "Misiones Coloniales de Chihuahua",
+    "paulinavianeycarrascoval (Sketchfab, CC BY 4.0)"
+  ],
+  "license": "Pipeline MIT, modelos propios CC BY 4.0, visor privado. Escaneo de la Catedral de terceros (CC0 / CC BY 4.0).",
+  "status": "live"
+}
