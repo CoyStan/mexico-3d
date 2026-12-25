@@ -4,7 +4,7 @@
   "state": "Chihuahua",
   "kind": "atlas",
   "center": [-106.0774, 28.6359],
-  "summary": "Explora todo el valle de Chihuahua en 3D con relieve del Cerro Grande, 35 monumentos históricos, sol por hora, buscador y 5 recorridos gratuitos con audioguía y glosario arquitectónico de la Catedral.",
+  "summary": "Explora el valle de Chihuahua en 3D con alturas medidas reales (INEGI MDE y Google 2.5D, 82% de 422,692 edificios), relieve del Cerro Grande, 35 monumentos históricos y 5 audioguías.",
   "stats": {
     "edificios 3D": "422,692",
     "monumentos": "35",
@@ -20,6 +20,8 @@
   },
   "data_sources": [
     "Overture Maps",
+    "INEGI (MDE 1.5 m y 5 m)",
+    "Google Open Buildings 2.5D Temporal",
     "OpenStreetMap",
     "Copernicus DEM",
     "Microsoft Building Footprints",
