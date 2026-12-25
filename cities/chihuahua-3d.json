@@ -1,0 +1,30 @@
+{
+  "id": "chihuahua-3d",
+  "name": "Chihuahua · Atlas 3D",
+  "state": "Chihuahua",
+  "kind": "atlas",
+  "center": [-106.0774, 28.6359],
+  "summary": "Explora todo el valle de Chihuahua en 3D con relieve del Cerro Grande, 35 monumentos históricos, sol por hora, buscador y 5 recorridos gratuitos con audioguía y glosario arquitectónico de la Catedral.",
+  "stats": {
+    "edificios 3D": "422,692",
+    "monumentos": "35",
+    "audioguías": "5"
+  },
+  "engine": "MapLibre + Three.js",
+  "live_url": "https://odisea.ai/chihuahua",
+  "repo_url": "https://github.com/davidscmx/chihuahua-3d",
+  "author": {
+    "name": "David (Odisea)",
+    "handle": "@david_at_odisea",
+    "github": "https://github.com/davidscmx"
+  },
+  "data_sources": [
+    "Overture Maps",
+    "OpenStreetMap",
+    "Copernicus DEM",
+    "Microsoft Building Footprints",
+    "Misiones Coloniales de Chihuahua"
+  ],
+  "license": "Código MIT, modelos propios CC BY 4.0. Cada fuente conserva sus términos.",
+  "status": "live"
+}
