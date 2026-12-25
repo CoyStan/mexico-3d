@@ -1,0 +1,16 @@
+{
+  "id": "guanajuato-gto-the-game",
+  "name": "Guanajuato · GTO The Game",
+  "state": "Guanajuato",
+  "kind": "viewer",
+  "center": [-101.253, 21.01575],
+  "summary": "Camina y vuela gratis y sin cuenta por el centro de Guanajuato en el navegador, con sus callejones, plazas y monumentos a escala real. El juego está en beta.",
+  "stats": {"monumentos": "11", "área": "7.3 × 6.6 km"},
+  "engine": "Bevy (Rust), WebGPU",
+  "live_url": "https://gtothegame.com/visitar/",
+  "repo_url": null,
+  "author": {"name": "Dario Lencina", "handle": "@darioalessandro", "github": "https://github.com/darioalessandro"},
+  "data_sources": ["OSM", "Overture Maps", "INEGI LiDAR 5 m", "Copernicus GLO-30"],
+  "license": "Código privado. Cada fuente conserva sus términos.",
+  "status": "beta"
+}
