@@ -6,16 +6,26 @@
     <meta name="description" content="Explora mapas, juegos y visores 3D de México. Comparte tu ciudad con la comunidad y descubre datos abiertos para construirla.">
     <title>México 3D · Atlas abierto y comunitario</title>
     <link rel="icon" href="./marca.svg">
+    <link rel="preload" href="./mexico.webp" as="fetch" crossorigin>
     <script type="module" src="./src/main.ts"></script>
   </head>
   <body>
+    <!-- Iconos de Lucide, licencia ISC. -->
+    <svg class="icons">
+      <symbol id="i-code-xml" viewBox="0 0 24 24"><path d="m18 16 4-4-4-4"/><path d="m6 8-4 4 4 4"/><path d="m14.5 4-5 16"/></symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+      <symbol id="i-landmark" viewBox="0 0 24 24"><path d="M10 18v-7"/><path d="M11.119 2.205a2 2 0 0 1 1.762 0l7.84 3.846A.5.5 0 0 1 20.5 7h-17a.5.5 0 0 1-.22-.949z"/><path d="M14 18v-7"/><path d="M18 18v-7"/><path d="M3 22h18"/><path d="M6 18v-7"/></symbol>
+      <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/></symbol>
+      <symbol id="i-user-round" viewBox="0 0 24 24"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></symbol>
+      <symbol id="i-play" viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/></symbol>
+    </svg>
     <header>
       <a class="brand" href="./"><img src="./marca.svg" alt="" width="42" height="36">México 3D</a>
       <nav aria-label="Principal">
         <a href="#mapa">Mapa</a>
         <a href="#proyectos">Proyectos</a>
-        <a href="https://github.com/CoyStan/mexico-3d"><i data-lucide="code-xml"></i> GitHub</a>
-        <a class="button" href="#participa"><i data-lucide="plus"></i> Agregar ciudad</a>
+        <a href="https://github.com/CoyStan/mexico-3d"><svg class="lucide" aria-hidden="true"><use href="#i-code-xml"/></svg> GitHub</a>
+        <a class="button" href="#participa"><svg class="lucide" aria-hidden="true"><use href="#i-plus"/></svg> Agregar ciudad</a>
       </nav>
     </header>
     <main>
@@ -38,15 +48,15 @@
         <div id="cards"></div>
       </section>
       <aside id="participa">
-        <i data-lucide="landmark"></i>
+        <svg class="lucide" aria-hidden="true"><use href="#i-landmark"/></svg>
         <div>
           <h2>¿Tu ciudad falta aquí?</h2>
-          <p>Buscamos proyectos de Tijuana, Acapulco, Monterrey, Guadalajara, Oaxaca, Mérida, Puebla y muchas ciudades más.</p>
+          <p>Buscamos proyectos de Tijuana, Acapulco, Oaxaca, Mérida, Puebla y muchas ciudades más.</p>
         </div>
         <a class="button" href="https://github.com/CoyStan/mexico-3d/blob/main/CONTRIBUTING.md">+ Agregar mi ciudad (PR en GitHub)</a>
         <div class="guides">
-          <a href="https://github.com/CoyStan/mexico-3d/tree/main/starter"><i data-lucide="layers"></i> Starter nacional de datos abiertos ↗</a>
-          <a href="https://github.com/CoyStan/mexico-3d/blob/main/spec/LANDMARK_SPEC.md"><i data-lucide="landmark"></i> Estándar de monumentos 3D ↗</a>
+          <a href="https://github.com/CoyStan/mexico-3d/tree/main/starter"><svg class="lucide" aria-hidden="true"><use href="#i-layers"/></svg> Starter nacional de datos abiertos ↗</a>
+          <a href="https://github.com/CoyStan/mexico-3d/blob/main/spec/LANDMARK_SPEC.md"><svg class="lucide" aria-hidden="true"><use href="#i-landmark"/></svg> Estándar de monumentos 3D ↗</a>
         </div>
       </aside>
     </main>
@@ -59,12 +69,12 @@
           <p></p>
           <dl></dl>
           <div class="credits">
-            <a class="author"><i data-lucide="user-round"></i></a>
+            <a class="author"><svg class="lucide" aria-hidden="true"><use href="#i-user-round"/></svg></a>
             <div class="tags"></div>
           </div>
           <div class="actions">
-            <a class="button open"><i data-lucide="play"></i>Abrir en 3D ↗</a>
-            <a class="button code"><i data-lucide="code-xml"></i></a>
+            <a class="button open"><svg class="lucide" aria-hidden="true"><use href="#i-play"/></svg>Abrir en 3D ↗</a>
+            <a class="button code"><svg class="lucide" aria-hidden="true"><use href="#i-code-xml"/></svg></a>
           </div>
         </div>
       </article>

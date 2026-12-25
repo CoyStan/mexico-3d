@@ -16,6 +16,18 @@ const labels: [string, number, number, number?][] = [
   ['Golfo de México', -92.2, 24.8], ['Océano Pacífico', -111, 18.5],
 ]
 
+interface Box { left: number, right: number, top: number, bottom: number }
+interface Pin {
+  element: HTMLElement
+  center: [number, number]
+  group: City[]
+  /** Proyectos de marcadores que en este zoom caen casi en el mismo punto. */
+  nearby: City[]
+  width: number
+  height: number
+  side: '' | 'right' | 'left' | 'dot'
+}
+
 export function renderMap(container: HTMLElement, cities: City[]) {
   // 512 pixels per world at zoom zero. Allow for latitude in Web Mercator.
   const overview = () => Math.log2(Math.max(1, Math.min(container.clientWidth / 35, container.clientHeight / 23.5)) * 360 / 512)
@@ -43,6 +55,7 @@ export function renderMap(container: HTMLElement, cities: City[]) {
     map.resize()
     map.setMinZoom(overview())
     if (national) map.jumpTo({ center, zoom: overview() })
+    measure()
   })
   observer.observe(container)
   map.on('remove', () => observer.disconnect())
@@ -57,17 +70,18 @@ export function renderMap(container: HTMLElement, cities: City[]) {
     if (!groups.has(key)) groups.set(key, [])
     groups.get(key)!.push(city)
   }
-  const pins: HTMLElement[] = []
-  for (const group of groups.values()) {
+  // Primero las ciudades con más proyectos: su nombre gana el espacio.
+  const pins: Pin[] = []
+  for (const group of [...groups.values()].sort((a, b) => b.length - a.length)) {
     const city = group[0]
     const button = document.createElement('button')
     button.className = 'pin'
-    button.textContent = city.state === 'Ciudad de México' ? 'CDMX' : city.name.split(' · ')[0]
-    button.setAttribute('aria-label', 'Ver proyectos: ' + group.map(item => item.name).join(', '))
+    button.textContent = city.state === 'Ciudad de México' ? 'CDMX' : city.name.split(/ · |: /)[0].replace(/( en)? 3D$/, '')
+    const pin: Pin = { element: button, center: city.center, group, nearby: [], width: 0, height: 0, side: '' }
     button.onclick = event => {
       event.stopPropagation()
       const list = document.createElement('div')
-      for (const item of group) {
+      for (const item of [...group, ...pin.nearby]) {
         const a = document.createElement('a')
         a.href = '#proyecto-' + item.id
         a.textContent = item.name + ' ↓'
@@ -78,7 +92,7 @@ export function renderMap(container: HTMLElement, cities: City[]) {
       popup.setLngLat(city.center).setDOMContent(list).addTo(map)
     }
     new Marker({ element: button, anchor: 'left', offset: [-11, 0] }).setLngLat(city.center).addTo(map)
-    pins.push(button)
+    pins.push(pin)
   }
 
   const names = labels.map(([name, lng, lat, zoom = 0]) => {
@@ -86,28 +100,83 @@ export function renderMap(container: HTMLElement, cities: City[]) {
     element.textContent = name
     element.className = name.includes(' ') && /^(Océano|Golfo)/.test(name) ? 'sea' : 'town'
     container.append(element)
-    return { element, lng, lat, zoom }
+    return { element, lng, lat, zoom, width: 0, height: 0 }
   })
-  function placeNames() {
-    const bounds = container.getBoundingClientRect()
-    const taken = [...pins, ...document.querySelectorAll<HTMLElement>('#reset, .maplibregl-ctrl-group, .maplibregl-ctrl-scale')].map(el => el.getBoundingClientRect())
-    for (const { element, lng, lat, zoom } of names) {
-      const { x, y } = map.project([lng, lat])
-      const left = bounds.left + x - element.offsetWidth / 2
-      const top = bounds.top + y - element.offsetHeight
-      const right = left + element.offsetWidth
-      const visible = map.getZoom() >= zoom && left > bounds.left && right < bounds.right &&
-        top > bounds.top && y < bounds.height &&
-        !taken.some(box => right + 6 > box.left && left - 6 < box.right && top < box.bottom + 5 && top + element.offsetHeight + 5 > box.top)
-      element.style.visibility = visible ? 'visible' : 'hidden'
+  let width = 0
+  let height = 0
+  let controls: Box[] = []
+  // Lee tamaños solo al cargar, al cambiar de fuente o de ventana. Al mover el mapa no se consulta el DOM.
+  function measure() {
+    for (const pin of pins) {
+      pin.element.hidden = false
+      pin.element.className = pin.element.className.replace(/ (left|dot)\b/g, '')
+      pin.side = 'right'
+    }
+    const origin = container.getBoundingClientRect()
+    width = origin.width
+    height = origin.height
+    for (const item of [...pins, ...names]) {
+      item.width = item.element.offsetWidth
+      item.height = item.element.offsetHeight
+    }
+    controls = [...document.querySelectorAll('#reset, .maplibregl-ctrl-group, .maplibregl-ctrl-scale')].map(element => {
+      const box = element.getBoundingClientRect()
+      const left = box.left - origin.left
+      // La escala cambia de ancho con el zoom; mide 100 px como máximo.
+      const right = element.classList.contains('maplibregl-ctrl-scale') ? left + 100 : box.right - origin.left
+      return { left, right, top: box.top - origin.top, bottom: box.bottom - origin.top }
+    })
+    place()
+  }
+  function place() {
+    const zoom = map.getZoom()
+    const taken = [...controls]
+    const fits = (box: Box) => box.left > 0 && box.right < width && box.top > 0 && box.bottom < height &&
+      !taken.some(other => box.right > other.left && box.left < other.right && box.top < other.bottom && box.bottom > other.top)
+
+    const shown: { pin: Pin, x: number, y: number }[] = []
+    for (const pin of pins) {
+      const { x, y } = map.project(pin.center)
+      pin.nearby = []
+      const same = shown.find(other => Math.hypot(other.x - x, other.y - y) < 10)
+      if (same) same.pin.nearby.push(...pin.group)
+      else shown.push({ pin, x, y })
+      if (pin.element.hidden !== Boolean(same)) pin.element.hidden = Boolean(same)
+    }
+    for (const { x, y } of shown) taken.push({ left: x - 15, right: x + 15, top: y - 15, bottom: y + 15 })
+    for (const { pin, x, y } of shown) {
+      // Dos etiquetas pueden rozarse 3 px arriba y abajo sin taparse el texto.
+      const top = y - pin.height / 2 + 3
+      const bottom = y + pin.height / 2 - 3
+      const right = { left: x + 15, right: x - 11 + pin.width, top, bottom }
+      const left = { left: x + 11 - pin.width, right: x - 15, top, bottom }
+      const side = fits(right) ? 'right' : fits(left) ? 'left' : 'dot'
+      if (side !== 'dot') taken.push(side === 'right' ? right : left)
+      if (side !== pin.side) {
+        pin.element.classList.toggle('left', side === 'left')
+        pin.element.classList.toggle('dot', side === 'dot')
+        pin.side = side
+      }
+      const label = 'Ver proyectos: ' + [...pin.group, ...pin.nearby].map(item => item.name).join(', ')
+      if (pin.element.title !== label) {
+        pin.element.title = label
+        pin.element.setAttribute('aria-label', label)
+      }
+    }
+
+    for (const name of names) {
+      const { x, y } = map.project([name.lng, name.lat])
+      const box = { left: x - name.width / 2, right: x + name.width / 2, top: y - name.height, bottom: y }
+      const visible = zoom >= name.zoom && fits({ left: box.left - 6, right: box.right + 6, top: box.top - 5, bottom: box.bottom + 5 })
+      const visibility = visible ? 'visible' : 'hidden'
+      if (name.element.style.visibility !== visibility) name.element.style.visibility = visibility
       if (visible) {
-        element.style.transform = 'translate(' + Math.round(left - bounds.left) + 'px,' + Math.round(top - bounds.top) + 'px)'
-        taken.push(new DOMRect(left, top, element.offsetWidth, element.offsetHeight))
+        name.element.style.transform = 'translate(' + Math.round(box.left) + 'px,' + Math.round(box.top) + 'px)'
+        taken.push(box)
       }
     }
   }
-  map.on('move', placeNames)
-  map.on('moveend', placeNames)
-  map.on('load', placeNames)
-  document.fonts.ready.then(placeNames)
+  map.on('move', place)
+  map.on('load', measure)
+  document.fonts.ready.then(measure)
 }
