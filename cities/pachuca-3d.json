@@ -1,0 +1,33 @@
+{
+  "id": "pachuca-3d",
+  "name": "Pachuca 3D",
+  "state": "Hidalgo",
+  "kind": "atlas",
+  "center": [
+    -98.7318,
+    20.1276
+  ],
+  "summary": "Pachuca en 3D con el Reloj Monumental, el Estadio Hidalgo y Cristo Rey, alturas de edificios medidas por satélite, calles con tráfico simulado, partidos en canchas reales, buscador de lugares y relieve.",
+  "stats": {
+    "edificios 3D": "129,146",
+    "con altura en datos": "88 %",
+    "lugares en el buscador": "442"
+  },
+  "engine": "MapLibre + Three.js",
+  "live_url": "https://groobybugs.github.io/pachuca-3d/",
+  "repo_url": "https://github.com/groobybugs/pachuca-3d",
+  "author": {
+    "name": "groobybugs",
+    "handle": "@groobybugs",
+    "github": "https://github.com/groobybugs"
+  },
+  "data_sources": [
+    "OpenStreetMap",
+    "Overture Maps",
+    "INEGI",
+    "Google Open Buildings",
+    "Copernicus DEM"
+  ],
+  "license": "Código MIT, modelos CC BY 4.0. Cada fuente conserva sus términos.",
+  "status": "beta"
+}
