@@ -23,8 +23,9 @@
     "OpenStreetMap",
     "Copernicus DEM",
     "Microsoft Building Footprints",
-    "Misiones Coloniales de Chihuahua"
+    "Misiones Coloniales de Chihuahua",
+    "paulinavianeycarrascoval (Sketchfab, CC BY 4.0)"
   ],
-  "license": "Código MIT, modelos propios CC BY 4.0. Cada fuente conserva sus términos.",
+  "license": "Código MIT, modelos propios CC BY 4.0. Escaneo de la Catedral de terceros (CC0 / CC BY 4.0); cada fuente conserva sus términos.",
   "status": "live"
 }
