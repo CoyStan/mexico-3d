@@ -1,4 +1,3 @@
-import { createIcons, Layers, UserRound, Play, Plus, Landmark, CodeXml } from 'lucide'
 import './style.css'
 
 export interface City {
@@ -21,6 +20,7 @@ const entries = import.meta.glob<City>(['../../cities/*.json', '!../../cities/_t
   eager: true, import: 'default',
 })
 const cities = Object.values(entries)
+const covers = import.meta.glob<string>('./covers/*.webp', { eager: true, import: 'default' })
 const kind = { atlas: 'Atlas', game: 'Juego', viewer: 'Visor' }
 const template = document.querySelector<HTMLTemplateElement>('#card')!
 document.querySelector('#count')!.textContent = '(' + cities.length + ')'
@@ -30,14 +30,13 @@ for (const city of cities) {
   const get = (selector: string) => card.querySelector<HTMLElement>(selector)!
   const link = (selector: string) => card.querySelector<HTMLAnchorElement>(selector)!
   card.id = 'proyecto-' + city.id
-  if ([
-    'cdmx-atlas', 'cdmx-eagle', 'monterrey-atlas-regio',
-    'bajo-mexico-sismos', 'queretaro-en-3d', 'tren-maya-3d',
-    'guadalajara-agua', 'tampico-3d', 'toluca-matla',
-  ].includes(city.id)) {
+  const cover = covers['./covers/' + city.id + '.webp']
+  if (cover) {
     const image = new Image()
     image.alt = ''
-    image.src = './' + city.id + '.webp'
+    image.loading = 'lazy'
+    image.decoding = 'async'
+    image.src = cover
     get('.cover').append(image)
   }
   get('strong').textContent = kind[city.kind] + ' · ' + city.state + (city.status === 'beta' ? ' · Beta' : '')
@@ -65,14 +64,15 @@ for (const city of cities) {
   get('.code').append(city.repo_url ? (city.repo_url.startsWith('https://github.com/') ? 'Código en GitHub' : 'Código fuente') : 'Ficha en GitHub')
   document.querySelector('#cards')!.append(card)
 }
-createIcons({ icons: { Layers, UserRound, Play, Plus, Landmark, CodeXml } })
 
 const container = document.querySelector<HTMLElement>('#map')!
-if (document.createElement('canvas').getContext('webgl2')) {
+try {
   const { renderMap } = await import('./map')
   renderMap(container, cities)
-} else {
-  container.classList.add('fallback')
+} catch (error) {
+  console.warn('Mapa interactivo no disponible:', error)
+  container.replaceChildren()
+  container.className = 'fallback'
   document.querySelector('#reset')!.remove()
   for (const city of cities) {
     const link = document.createElement('a')
