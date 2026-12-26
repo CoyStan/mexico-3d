@@ -1,0 +1,16 @@
+{
+  "id": "veracruz-atlas-jarocho",
+  "name": "Veracruz y Boca del Río · Atlas Jarocho",
+  "state": "Veracruz",
+  "kind": "atlas",
+  "center": [-96.125, 19.17],
+  "summary": "Dos ciudades a detalle: 62 edificios y lugares modelados uno por uno, de Torre Exertia al Faro y San Juan de Ulúa. Avenidas con nombre, buscador de calles y luz de día, de noche o tras un norte. En computadora y celular; requiere WebGL2.",
+  "stats": {"edificios 3D": "182,234", "lugares modelados": "62", "calles en el buscador": "5,730"},
+  "engine": "MapLibre + Three.js",
+  "live_url": "https://atlasjarocho.kbconsulting.services/?v=19.13511,-96.10366,16.68,80,215",
+  "repo_url": null,
+  "author": {"name": "Kevin Barra · KB Consulting", "handle": "@xTheticwz", "github": "https://github.com/kevinbarra"},
+  "data_sources": ["INEGI: relieve, Marco Geoestadístico, colonias y DENUE", "OpenStreetMap", "Overture Maps", "Google Open Buildings", "Copernicus Sentinel-2", "Correos de México: códigos postales", "Poly Haven (CC0)"],
+  "license": "Código no publicado. Datos derivados de OpenStreetMap bajo ODbL. Cada fuente conserva sus términos.",
+  "status": "beta"
+}
