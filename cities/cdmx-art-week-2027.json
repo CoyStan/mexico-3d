@@ -1,0 +1,16 @@
+{
+  "id": "cdmx-art-week-2027",
+  "name": "Ciudad de México · Mapa de Art Week 2027",
+  "state": "Ciudad de México",
+  "kind": "viewer",
+  "center": [-99.1700, 19.4250],
+  "summary": "Ferias, exposiciones e inauguraciones de la Semana del Arte del 3 al 8 de febrero de 2027, con las galerías del directorio oficial y los espacios independientes que no aparecen en él. Filtra por día y por capa; edificios en 3D al acercarte.",
+  "stats": {"galerías oficiales": "284", "espacios independientes": "77", "ferias": "8"},
+  "engine": "MapLibre",
+  "live_url": "https://www.secondlifeofsolar.org/artweekcdmx",
+  "repo_url": null,
+  "author": {"name": "Luis Alfonso Escobedo", "handle": "@laescobedo", "github": "https://github.com/laescobedo"},
+  "data_sources": ["SIC Secretaría de Cultura", "Overture Maps", "OpenStreetMap", "OpenFreeMap", "Art of NOMA"],
+  "license": "Código privado. Cada fuente conserva sus términos.",
+  "status": "live"
+}
