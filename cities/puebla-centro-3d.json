@@ -7,7 +7,7 @@
     -98.1980945,
     19.0436932
   ],
-  "summary": "Recorre el Centro Histórico y los fuertes. Compara el plano de 1915 con la ciudad actual, mide perfiles de elevación y explora los volcanes del valle. Requiere WebGL 2.",
+  "summary": "Explora Puebla con los volcanes al fondo. Compara el plano de 1915, sigue la subida a los fuertes y estima el tiempo a pie a los paraderos históricos de RUTA. Requiere WebGL 2.",
   "stats": {
     "huellas en la zona": 11428,
     "modelos propios": 14,
@@ -23,6 +23,7 @@
   },
   "data_sources": [
     "Ayuntamiento de Puebla, Zona de Monumentos",
+    "Ayuntamiento de Puebla, líneas y paraderos RUTA (archivo de 2024)",
     "OpenStreetMap",
     "Overture Maps Foundation, Microsoft y Google Open Buildings",
     "Google Open Buildings 2.5D Temporal, 2023",
@@ -33,6 +34,6 @@
     "BUAP, Secretaría de Cultura e INAH",
     "Plano de Francisco Javier Soto, 1915. David Ramírez Huitrón y Gustavo Velarde, Wikimedia Commons"
   ],
-  "license": "Código y modelos MIT. Base urbana ODbL 1.0. Plano de 1915 y su adaptación CC BY-SA 4.0. Límite municipal Libre Uso MX. Relieve según los términos de INEGI y Copernicus DEM.",
+  "license": "Código y modelos MIT. Base urbana ODbL 1.0. Plano de 1915 y su adaptación CC BY-SA 4.0. Límite y datos municipales de RUTA Libre Uso MX. Relieve según los términos de INEGI y Copernicus DEM.",
   "status": "beta"
 }
