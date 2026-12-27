@@ -155,7 +155,7 @@
     "puebla-centro-3d": {
       "name": "Puebla 3D · Historic Center",
       "state": "Puebla",
-      "summary": "Explore the Historic Center and its forts. Compare the 1915 map with today’s city, measure elevation profiles, and view the valley’s volcanoes. Requires WebGL 2.",
+      "summary": "Explore Puebla with volcanoes in the background. Compare the 1915 map, follow the climb to the forts, and estimate walking time to historic RUTA stops. Requires WebGL 2.",
       "stats": {
         "huellas en la zona": "footprints in zone",
         "modelos propios": "custom models",
