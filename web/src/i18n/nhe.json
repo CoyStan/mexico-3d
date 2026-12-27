@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "México 3D · Atlas abierto y comunitario",
-    "description": "Xikita mapas, juegos uan 3D tlen México. Xikin xelo moaltepe ika maseualmej uan xijtemo tlajtoli tlen tlapojtok tlen mitspaleuis tijchijchiuas."
+    "description": "Xikita mapas, juegos uan Visor 3D tlen México. Xikin xelo moaltepe ika maseualmej uan xijtemo datos tlen tlapojtok tlen ika mitspaleuis tijchijchiuas."
   },
   "nav": {
     "aria": "Momayakayotl",
@@ -27,17 +27,17 @@
     "kind": {
       "atlas": "Atlas",
       "game": "Ajauili",
-      "viewer": "Tlachialistli"
+      "viewer": "Visor 3D"
     },
     "beta": "Beta",
     "open3d": "Xijtlapo ipan 3D ↗",
     "codeGithub": "Código ipan GitHub",
     "codeSource": "Código fuente",
-    "cardGithub": "GitHub tlen kalaki"
+    "cardGithub": "Ipan GitHub nopa tekitl"
   },
   "participate": {
     "heading": "¿Nika poliui moaltepe?",
-    "body": "Titemouaj tekitl ipan Tijuana, Acapulco, Oaxaca, Mérida, Puebla uan miak altepemej.",
+    "body": "Titemouaj proyectos digitales tlen Tijuana, Acapulco, Oaxaca, Mérida, Puebla uan miak altepemej.",
     "cta": "+ Xijtlali noaltepe (PR ipan GitHub)",
     "starter": "Starter nacional tlen datos tlapojtok ↗",
     "landmarks": "Estándar tlen monumentos 3D ↗"
@@ -54,7 +54,7 @@
       }
     },
     "bajo-mexico-sismos": {
-      "name": "México tlen tlatsintla: tlalolinilistli uan uejkapan",
+      "name": "Tlatzintla México: tlalolinilistli uan uejkapan tlali",
       "state": "México",
       "summary": "Mapa 3D interactivo tlen M 4.5+ tlalolinilistli ipan México uan Centroamérica (2000-2025): uejkapan, Slab2 losa, tlatepacholi, mecanismos focales, Tehuantepec 2017 ruptura finita uan capítulos tlen 1985 uan 19 de septiembre.",
       "stats": {
@@ -66,20 +66,20 @@
     "cdmx-atlas": {
       "name": "Altepetl México · Atlas 3D",
       "state": "Altepetl México",
-      "summary": "Xikita nopa 16 altepemej ika INEGI iuejkaka uan SAF Cadastre tlen kipiaj.",
+      "summary": "Xikita nopa 16 barrios tlen altepetl México ika INEGI iuejkaka uan SAF Catastro lotes.",
       "stats": {
         "edificios": "kalmej",
-        "predios": "axkatiani",
-        "monumentos": "tlachialistli"
+        "predios": "tlali",
+        "monumentos": "monumentos históricos"
       }
     },
     "cdmx-eagle": {
       "name": "Tenochtitlan 1519 · CDMX Eagle",
       "state": "Altepetl México",
-      "summary": "Xiuetsi keja se águila ipan Tenochtitlan ipan 1519, xikita canales, calzadas, mercados uan teokali ipan WebGPU. Monequi Chrome desktop ika WebGPU uan se achtoui tlatemolistli tlen 305 MB.",
+      "summary": "Xiuetsi keja se águila ipan Tenochtitlan ipan 1519, xikita canales, calzadas, mercados uan teokali ipan WebGPU. Monequi Chrome ipan se computadora ika WebGPU uan se achtoui tlatemolistli tlen 305 MB.",
       "stats": {
         "año": "xiutl",
-        "modos de vuelo": "tlauilankayotl",
+        "modos de vuelo": "modos tlen patlanilistli",
         "geometría y arte": "geometría uan arte"
       }
     },
@@ -89,7 +89,7 @@
       "summary": "Xikita nopa tlamayamitl Chihuahua ipan 3D ika tlatamachiualistli tlen melauak (INEGI MDE uan Google 2.5D, 82% tlen 422,692 kali), Cerro Grande relieve, 35 monumentos históricos uan 5 audio guías.",
       "stats": {
         "edificios 3D": "3D kali",
-        "monumentos": "tlachialistli",
+        "monumentos": "monumentos históricos",
         "audioguías": "tlajtoli tlen tlajtoli"
       }
     },
@@ -99,7 +99,7 @@
       "summary": "Córdoba uan Fortín ipan 3D ipan itlaixkopinkayo, ika nopa teokali, nopa Portal de Zevallos, nopa Palacio Municipal, tlen kiuika ika carro, paxalojketl uan tlapojtok datos.",
       "stats": {
         "edificios 3D": "3D kali",
-        "monumentos": "tlachialistli",
+        "monumentos": "monumentos históricos",
         "capas de datos": "capas de datos"
       }
     },
@@ -109,7 +109,7 @@
       "summary": "Nopa ueyi altepetl ipan nochi iueyitilis, tonali uan youali: 1.5 millones tlen kalmej, majtlaktli monumentos tlen kichijchijtokej sejse, nopa cañón, ueyatl, represas uan plantas de tratamiento de agua. moneki WebGL2.",
       "stats": {
         "edificios": "kalmej",
-        "monumentos": "tlachialistli",
+        "monumentos": "monumentos históricos",
         "área construida": "tlali tlen kichijchijkej"
       }
     },
@@ -118,7 +118,7 @@
       "state": "Guanajuato",
       "summary": "Xinejnemi uan xiuetsi ipan ueyi altepetl Guanajuato san tlapic uan amo moneki tijpiyas se cuenta ipan mo navegador, xikita nopa callejones, plazas uan monumentos ipan se escala tlen melauak. Nopa tlauisokilistli eltok ipan beta.",
       "stats": {
-        "monumentos": "tlachialistli",
+        "monumentos": "monumentos históricos",
         "área": "tlskuikui"
       }
     },
@@ -129,7 +129,7 @@
       "stats": {
         "edificios 3D": "3D kali",
         "capas de datos": "capas de datos",
-        "monumentos": "tlachialistli"
+        "monumentos": "monumentos históricos"
       }
     },
     "morelos": {
@@ -145,17 +145,17 @@
     "pachuca-3d": {
       "name": "Pachuca 3D",
       "state": "Hidalgo",
-      "summary": "Pachuca ipan 3D ika nopa Reloj Monumental, nopa Estadio Hidalgo uan Cristo Rey, iuejkaka kali tlen kiyejyekojkej ika satélite, calles ika tlauilankayotl tlen kiixnextia, tlateuilistli ipan tlali tlen melauak, tlen kitemoua kanke eltok uan tlen kipaleuia.",
+      "summary": "Pachuca ipan 3D ika nopa Reloj Monumental, nopa Estadio Hidalgo uan Cristo Rey, iuejkaka kali tlen kiyejyekojkej ika satélite, calles ika carros tlen kiixnextiaj, tlateuilistli tlen fútbol ipan tlali tlen melauak, tlen kitemoua kanke eltok uan Relieve tlali.",
       "stats": {
         "edificios 3D": "3D kali",
-        "con altura en datos": "ika iuejkaka ipan datos",
+        "con altura en datos": "ika iuejkaka tlen ijkuilijtok",
         "lugares en el buscador": "tlali ipan nopa tlatemoli"
       }
     },
     "queretaro-en-3d": {
       "name": "Querétaro ipan 3D",
       "state": "Querétaro",
-      "summary": "Xikita Los Arcos, Bernardo Quintana, Alameda Hidalgo, Gómez Morín uan nopa Centro Histórico tlen Querétaro ipan El Ánimo 's van, se March '13 o se QroBus.",
+      "summary": "Xikita Los Arcos, Bernardo Quintana, Alameda Hidalgo, Gómez Morín uan nopa Centro Histórico tlen Querétaro ipan camioneta tlen El Ánimo, se carro March '13 o se autobús QroBus.",
       "stats": {
         "edificios": "kalmej",
         "arcos": "arcos",
@@ -168,14 +168,14 @@
       "summary": "Tampico, Ciudad Madero uan sur tlen Altamira ipan 3D, tlatlajko tlen nopa Pánuco, nopa lagunas uan nopa Golfo, ika atl tlen kinankilia ajakatl uan tlauili, 12 monumentos ika 360 grados tlen motlaloua, tlatemolistli, tonati por hora uan datos abiertos.",
       "stats": {
         "edificios 3D": "3D kali",
-        "monumentos": "tlachialistli",
+        "monumentos": "monumentos históricos",
         "capas de datos": "capas de datos"
       }
     },
     "toluca-matla": {
-      "name": "Toluca · Matla, tlamamali tlen tlamayamitl",
+      "name": "Toluca · Matla, transporte público tlen nopa tlamayamitl",
       "state": "Estado tlen México",
-      "summary": "Simulación tlen se red de autobuses tlen mosentlalijtok para nopa Toluca Valley, tlen mosentlalijtok ipan se mapa ika 3D edificios. Tlajtlanili tlen altepetl, ax tlanauatili.",
+      "summary": "Simulación tlen se red de autobuses tlen mosentlalijtok para nopa tlamayamitl Toluca, tlen mosentlalijtok ipan se mapa ika 3D edificios. Elij se tlajtoli tlen kinyakana maseualmej, ax tlanauatili.",
       "stats": {
         "líneas": "lineas",
         "municipios": "municipios",
@@ -185,9 +185,9 @@
     "tren-maya-3d": {
       "name": "Tren Maya 3D",
       "state": "Chiapas, Tabasco, Campeche, Yucatán uan Quintana Roo",
-      "summary": "Ipan satélite uan 3D tlen kichijchijkej nopa Tren Maya, 2018 hasta 2026: ojtli, puentes, estaciones, trenes tlen nejnemij, achtoui uan teipa tlen kiixnextiaj, uan tlapoualistli tlen tekiuajkayotl ininuaya tlen amo ininselti.",
+      "summary": "Ipan satélite uan 3D tlen kichijchijkej nopa Tren Maya, 2018 hasta 2026: ojtli tlen kiuika nopa tren, puentes, estaciones, trenes tlen nejnemij, achtoui uan teipa tlen kiixnextiaj, uan números oficiales ininuaya tlen amo ininselti.",
       "stats": {
-        "km de vía": "km tlen ojtli",
+        "km de vía": "km tlen ferrocarril",
         "estaciones y paraderos": "estaciones uan paradas",
         "versiones satelitales": "versión tlen satélite"
       }
@@ -198,7 +198,7 @@
       "summary": "Nopa Puerto de Veracruz uan Boca del Río ipan 3D, ika San Juan de Ulúa, nopa paseo marítimo, nopa Golfo ika olas uan barcos tlen kiixnextiaj, carros uan barcos tlen kiuika, tour uan datos abiertos.",
       "stats": {
         "edificios 3D": "3D kali",
-        "monumentos": "tlachialistli",
+        "monumentos": "monumentos históricos",
         "capas de datos": "capas de datos"
       }
     },
@@ -208,7 +208,7 @@
       "summary": "Xalapa uan Coatepec ipan 3D ipan inin relieve, ika nopa catedral, nopa Palacio del Gobierno, nopa Museo de Antropología, nopa ojtli tlen ika tias, nopa paxalojketl uan nopa datos tlen tlapojtokej.",
       "stats": {
         "edificios 3D": "3D kali",
-        "monumentos": "tlachialistli",
+        "monumentos": "monumentos históricos",
         "capas de datos": "capas de datos"
       }
     }
