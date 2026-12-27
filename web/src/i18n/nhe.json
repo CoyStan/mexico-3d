@@ -152,6 +152,16 @@
         "lugares en el buscador": "tlali ipan nopa tlatemoli"
       }
     },
+    "puebla-centro-3d": {
+      "name": "Puebla 3D · Centro Histórico",
+      "state": "Puebla",
+      "summary": "Xikita nopa Centro Histórico uan nopa Fuertes. Xijtlachili nopa mapa tlen 1915 ika nopa altepetl tlen nama, xijtamachiua Perfil tlen iuejkaka tlali uan xikita nopa tepetini ipan tlamayamitl. Moneki WebGL 2.",
+      "stats": {
+        "huellas en la zona": "kalmej ipan zona",
+        "modelos propios": "modelos tlen kichijchijkej",
+        "volcanes": "tepetini"
+      }
+    },
     "queretaro-en-3d": {
       "name": "Querétaro ipan 3D",
       "state": "Querétaro",

@@ -152,6 +152,16 @@
         "lugares en el buscador": "lugares no buscador"
       }
     },
+    "puebla-centro-3d": {
+      "name": "Puebla 3D · Centro Histórico",
+      "state": "Puebla",
+      "summary": "Percorra o Centro Histórico e os fortes. Compare o plano de 1915 com a cidade atual, meça perfis de elevação e explore os vulcões do vale. Requer WebGL 2.",
+      "stats": {
+        "huellas en la zona": "contornos na zona",
+        "modelos propios": "modelos próprios",
+        "volcanes": "vulcões"
+      }
+    },
     "queretaro-en-3d": {
       "name": "Querétaro em 3D",
       "state": "Querétaro",
