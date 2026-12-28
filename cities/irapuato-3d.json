@@ -1,0 +1,37 @@
+{
+  "id": "irapuato-3d",
+  "name": "Irapuato 3D",
+  "state": "Guanajuato",
+  "kind": "atlas",
+  "center": [
+    -101.3467,
+    20.6742
+  ],
+  "summary": "Irapuato en 3D al pie del cerro de Arandas, con el Hospitalito, San Francisco, La Soledad, el estadio y las Fuentes Danzarinas que bailan de noche, manejo en auto, recorrido y datos abiertos. Requiere WebGL 2.",
+  "stats": {
+    "edificios 3D": "179,654",
+    "monumentos": "5",
+    "capas de datos": "10"
+  },
+  "engine": "MapLibre + Three.js",
+  "live_url": "https://jair0305.github.io/irapuato-3d/",
+  "repo_url": "https://github.com/Jair0305/irapuato-3d",
+  "author": {
+    "name": "Jair0305",
+    "handle": "@Jair0305",
+    "github": "https://github.com/Jair0305"
+  },
+  "data_sources": [
+    "OpenStreetMap",
+    "Overture Maps",
+    "Google Open Buildings",
+    "INEGI",
+    "Copernicus DEM",
+    "Copernicus Sentinel-2",
+    "JRC Global Surface Water",
+    "ESA WorldCover",
+    "Meta, CIESIN y WRI"
+  ],
+  "license": "Código MIT, modelos CC BY 4.0, teselas derivadas de OpenStreetMap y Overture ODbL 1.0. Cada fuente conserva sus términos.",
+  "status": "beta"
+}
