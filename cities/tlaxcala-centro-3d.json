@@ -1,0 +1,36 @@
+{
+  "id": "tlaxcala-centro-3d",
+  "name": "Tlaxcala 3D · Centro Histórico",
+  "state": "Tlaxcala",
+  "kind": "atlas",
+  "center": [
+    -98.238219,
+    19.316942
+  ],
+  "summary": "Recorre Tlaxcala con La Malinche en el horizonte. Explora la plaza del siglo XVI, compara el valle con Landsat de 1986, mide la subida a Ocotlán y consulta rutas documentadas en 2022.",
+  "stats": {
+    "huellas urbanas": 21392,
+    "modelos propios": 16,
+    "lugares": 244
+  },
+  "engine": "Three.js (WebGL 2)",
+  "live_url": "https://zach-is-my-name.github.io/tlaxcala-centro-3d/",
+  "repo_url": "https://github.com/zach-is-my-name/tlaxcala-centro-3d",
+  "author": {
+    "name": "Zach Michaels",
+    "handle": "@zach-is-my-name",
+    "github": "https://github.com/zach-is-my-name"
+  },
+  "data_sources": [
+    "OpenStreetMap",
+    "Overture Maps",
+    "INEGI",
+    "Google Open Buildings Temporal",
+    "Copernicus GLO-90",
+    "USGS Landsat 5",
+    "INAH vía RMGIR",
+    "SMyT Tlaxcala"
+  ],
+  "license": "MIT · datos según fuente",
+  "status": "beta"
+}
