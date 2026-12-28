@@ -7,7 +7,7 @@
     -98.238219,
     19.316942
   ],
-  "summary": "Recorre Tlaxcala con La Malinche en el horizonte. Explora la plaza del siglo XVI, compara el valle con Landsat de 1986, mide la subida a Ocotlán y consulta rutas documentadas en 2022.",
+  "summary": "Recorre Tlaxcala con La Malinche en el horizonte. Explora la plaza del siglo XVI y el plano de 1824–25, mide la subida a Ocotlán y consulta rutas documentadas en 2022.",
   "stats": {
     "huellas urbanas": 21392,
     "modelos propios": 16,
@@ -27,7 +27,6 @@
     "INEGI",
     "Google Open Buildings Temporal",
     "Copernicus GLO-90",
-    "USGS Landsat 5",
     "INAH vía RMGIR",
     "SMyT Tlaxcala"
   ],
