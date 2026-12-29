@@ -1,0 +1,33 @@
+{
+  "id": "oaxaca-3d",
+  "name": "Oaxaca 3D",
+  "state": "Oaxaca",
+  "kind": "atlas",
+  "center": [
+    -96.7253,
+    17.0606
+  ],
+  "summary": "Oaxaca de Juárez en 3D con Santo Domingo, la Catedral, el Zócalo y Monte Albán, alturas de edificios medidas, vegetación, río Atoyac, tráfico simulado, buscador de lugares y relieve de INEGI.",
+  "stats": {
+    "edificios 3D": "270,337",
+    "con altura en datos": "86.6 %",
+    "lugares en el buscador": "1,140"
+  },
+  "engine": "MapLibre + Three.js",
+  "live_url": "https://groobybugs.github.io/oaxaca-3d/",
+  "repo_url": "https://github.com/groobybugs/oaxaca-3d",
+  "author": {
+    "name": "groobybugs",
+    "handle": "@groobybugs",
+    "github": "https://github.com/groobybugs"
+  },
+  "data_sources": [
+    "OpenStreetMap",
+    "Overture Maps",
+    "INEGI",
+    "Google Open Buildings",
+    "Copernicus DEM"
+  ],
+  "license": "Código MIT, modelos CC BY 4.0. Cada fuente conserva sus términos.",
+  "status": "beta"
+}
