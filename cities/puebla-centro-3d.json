@@ -1,0 +1,39 @@
+{
+  "id": "puebla-centro-3d",
+  "name": "Puebla 3D · Centro Histórico",
+  "state": "Puebla",
+  "kind": "viewer",
+  "center": [
+    -98.1980945,
+    19.0436932
+  ],
+  "summary": "Explora Puebla con los volcanes al fondo. Compara el plano de 1915, sigue la subida a los fuertes y estima el tiempo a pie a los paraderos históricos de RUTA. Requiere WebGL 2.",
+  "stats": {
+    "huellas en la zona": 11428,
+    "modelos propios": 14,
+    "volcanes": 4
+  },
+  "engine": "Three.js · WebGL 2",
+  "live_url": "https://zach-is-my-name.github.io/puebla-centro-3d/",
+  "repo_url": "https://github.com/zach-is-my-name/puebla-centro-3d",
+  "author": {
+    "name": "Zach Michaels",
+    "handle": "@zach-is-my-name",
+    "github": "https://github.com/zach-is-my-name"
+  },
+  "data_sources": [
+    "Ayuntamiento de Puebla, Zona de Monumentos",
+    "Ayuntamiento de Puebla, líneas y paraderos RUTA (archivo de 2024)",
+    "OpenStreetMap",
+    "Overture Maps Foundation, Microsoft y Google Open Buildings",
+    "Google Open Buildings 2.5D Temporal, 2023",
+    "Copernicus Sentinel-2",
+    "INEGI MDE E14B43E3 y E14B43E1",
+    "Copernicus DEM GLO-90",
+    "Smithsonian Global Volcanism Program",
+    "BUAP, Secretaría de Cultura e INAH",
+    "Plano de Francisco Javier Soto, 1915. David Ramírez Huitrón y Gustavo Velarde, Wikimedia Commons"
+  ],
+  "license": "Código y modelos MIT. Base urbana ODbL 1.0. Plano de 1915 y su adaptación CC BY-SA 4.0. Límite y datos municipales de RUTA Libre Uso MX. Relieve según los términos de INEGI y Copernicus DEM.",
+  "status": "beta"
+}

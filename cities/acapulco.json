@@ -1,0 +1,16 @@
+{
+  "id": "acapulco",
+  "name": "Acapulco 3D",
+  "state": "Guerrero",
+  "kind": "viewer",
+  "center": [-99.90846, 16.84869],
+  "summary": "Sobrevuela la bahía, camina por La Quebrada o recorre la Costera en un vocho o en moto. Elige entre tarde, atardecer y noche. Requiere un navegador con WebGL 2.",
+  "stats": {"destinos en el menú": "11", "vehículos para manejar": "2", "momentos del día": "3"},
+  "engine": "Visor propio en WebGL 2",
+  "live_url": "https://acapulco.dev/?3d",
+  "repo_url": null,
+  "author": {"name": "Luis Angel Gonzalez Gonzalez", "handle": "@luexig", "github": "https://github.com/Luexi"},
+  "data_sources": ["OpenStreetMap", "Overture Maps", "Google Open Buildings 2.5D Temporal", "Copernicus DEM GLO-30", "Copernicus Sentinel", "ESA WorldCover"],
+  "license": "Código del visor privado. Bases derivadas de OpenStreetMap y Overture Maps bajo ODbL 1.0. Los demás datos y modelos conservan sus respectivas licencias.",
+  "status": "live"
+}

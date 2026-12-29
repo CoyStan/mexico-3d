@@ -1,6 +1,7 @@
 import { Map as Atlas, Marker, NavigationControl, Popup, ScaleControl } from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import type { City } from './main'
+import { cityText, getDict } from './i18n'
 
 const labels: [string, number, number, number?][] = [
   ['Monterrey', -100.31, 25.69], ['Guadalajara', -103.35, 20.67],
@@ -84,7 +85,7 @@ export function renderMap(container: HTMLElement, cities: City[]) {
       for (const item of [...group, ...pin.nearby]) {
         const a = document.createElement('a')
         a.href = '#proyecto-' + item.id
-        a.textContent = item.name + ' ↓'
+        a.textContent = cityText(item).name + ' ↓'
         a.onclick = () => popup.remove()
         list.append(a)
       }
@@ -95,12 +96,19 @@ export function renderMap(container: HTMLElement, cities: City[]) {
     pins.push(pin)
   }
 
+  const seaText = (name: string) => {
+    const dict = getDict()
+    if (name === 'Golfo de México') return dict.map.gulf
+    if (name === 'Océano Pacífico') return dict.map.pacific
+    return name
+  }
   const names = labels.map(([name, lng, lat, zoom = 0]) => {
     const element = document.createElement('span')
-    element.textContent = name
-    element.className = name.includes(' ') && /^(Océano|Golfo)/.test(name) ? 'sea' : 'town'
+    const sea = name.includes(' ') && /^(Océano|Golfo)/.test(name)
+    element.textContent = sea ? seaText(name) : name
+    element.className = sea ? 'sea' : 'town'
     container.append(element)
-    return { element, lng, lat, zoom, width: 0, height: 0 }
+    return { element, rawName: name, sea, lng, lat, zoom, width: 0, height: 0 }
   })
   let width = 0
   let height = 0
@@ -157,7 +165,7 @@ export function renderMap(container: HTMLElement, cities: City[]) {
         pin.element.classList.toggle('dot', side === 'dot')
         pin.side = side
       }
-      const label = 'Ver proyectos: ' + [...pin.group, ...pin.nearby].map(item => item.name).join(', ')
+      const label = getDict().map.viewProjects + [...pin.group, ...pin.nearby].map(item => cityText(item).name).join(', ')
       if (pin.element.title !== label) {
         pin.element.title = label
         pin.element.setAttribute('aria-label', label)
@@ -179,4 +187,14 @@ export function renderMap(container: HTMLElement, cities: City[]) {
   map.on('move', place)
   map.on('load', measure)
   document.fonts.ready.then(measure)
+
+  return {
+    updateLocale() {
+      popup.remove()
+      for (const item of names) {
+        if (item.sea) item.element.textContent = seaText(item.rawName)
+      }
+      measure()
+    },
+  }
 }
