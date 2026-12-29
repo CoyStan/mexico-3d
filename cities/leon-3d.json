@@ -1,0 +1,39 @@
+{
+  "id": "leon-3d",
+  "name": "León · Atlas 3D",
+  "state": "Guanajuato",
+  "kind": "atlas",
+  "center": [
+    -101.6827,
+    21.1229
+  ],
+  "summary": "Recorre toda la ciudad de León en 3D o vuélala en globo, de la presa al Estadio. Incluye 96% de edificios con altura medida, calles según su piso, puentes, árboles, relieve y 44 monumentos hechos a mano. Requiere WebGL 2.",
+  "stats": {
+    "edificios": "765,215",
+    "árboles": "1.6 M",
+    "monumentos": "44"
+  },
+  "engine": "MapLibre GL JS + Three.js",
+  "live_url": "https://leon3d.bobtail.software/",
+  "repo_url": "https://github.com/VictorMMorG/leon-3d",
+  "author": {
+    "name": "Victor M.",
+    "handle": "@VictorMMorG",
+    "github": "https://github.com/VictorMMorG"
+  },
+  "data_sources": [
+    "OpenStreetMap",
+    "Overture Maps",
+    "Google Open Buildings",
+    "Microsoft",
+    "INEGI elevación 1.5 m",
+    "INEGI ortofotos",
+    "INEGI Marco Geoestadístico",
+    "INEGI Inventario de Viviendas 2020",
+    "INEGI DENUE",
+    "Copernicus Sentinel-2 y GLO-30",
+    "Meta y WRI"
+  ],
+  "license": "Código MIT, monumentos propios CC BY 4.0, datos derivados ODbL. Cada fuente conserva sus términos.",
+  "status": "live"
+}
