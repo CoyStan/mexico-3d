@@ -1,0 +1,226 @@
+{
+  "meta": {
+    "title": "México 3D · Open Community Atlas",
+    "description": "Explore maps, games, and 3D viewers of Mexico. Share your city with the community and discover open data to build it."
+  },
+  "nav": {
+    "aria": "Main",
+    "map": "Map",
+    "projects": "Projects",
+    "github": "GitHub",
+    "addCity": "Add city",
+    "language": "Language"
+  },
+  "hero": {
+    "lead": "Open atlas of Mexican cities",
+    "accent": "in 3D"
+  },
+  "map": {
+    "aria": "Interactive map of Mexico",
+    "reset": "Return to national view",
+    "viewProjects": "View projects: ",
+    "gulf": "Gulf of Mexico",
+    "pacific": "Pacific Ocean"
+  },
+  "projects": {
+    "heading": "Projects",
+    "kind": {
+      "atlas": "Atlas",
+      "game": "Game",
+      "viewer": "Viewer"
+    },
+    "beta": "Beta",
+    "open3d": "Open in 3D ↗",
+    "codeGithub": "Code on GitHub",
+    "codeSource": "Source code",
+    "cardGithub": "Card on GitHub"
+  },
+  "participate": {
+    "heading": "Is your city missing?",
+    "body": "We’re looking for projects from Tijuana, Acapulco, Oaxaca, Mérida, Puebla, and many more cities.",
+    "cta": "+ Add my city (PR on GitHub)",
+    "starter": "National open data starter ↗",
+    "landmarks": "3D landmarks standard ↗"
+  },
+  "cities": {
+    "aguascalientes-3d": {
+      "name": "Aguascalientes · 3D Atlas",
+      "state": "Aguascalientes",
+      "summary": "Explore the Historic Center, San Marcos, Tres Centurias, and Cerro del Muerto. Check building heights and tour the city at different times of day.",
+      "stats": {
+        "edificios": "buildings",
+        "árboles": "trees",
+        "sitios en 3D": "3D sites"
+      }
+    },
+    "bajo-mexico-sismos": {
+      "name": "Beneath Mexico: Earthquakes and Depth",
+      "state": "Mexico",
+      "summary": "Interactive 3D map of M 4.5+ earthquakes in Mexico and Central America (2000-2025): depth, Slab2 slab, cross sections, focal mechanisms, the finite rupture of the 2017 Tehuantepec earthquake, and chapters on 1985 and September 19.",
+      "stats": {
+        "sismos M 4.5+": "M 4.5+ earthquakes",
+        "sismos M 7+": "M 7+ earthquakes",
+        "capítulos": "chapters"
+      }
+    },
+    "cdmx-atlas": {
+      "name": "Mexico City · 3D Atlas",
+      "state": "Mexico City",
+      "summary": "Explore the 16 boroughs with INEGI heights and SAF Cadastre parcels.",
+      "stats": {
+        "edificios": "buildings",
+        "predios": "parcels",
+        "monumentos": "monuments"
+      }
+    },
+    "cdmx-eagle": {
+      "name": "Tenochtitlan 1519 · CDMX Eagle",
+      "state": "Mexico City",
+      "summary": "Fly like an eagle over Tenochtitlan in 1519, exploring canals, causeways, markets, and temples in WebGPU. Requires desktop Chrome with WebGPU and an initial ~305 MB download.",
+      "stats": {
+        "año": "year",
+        "modos de vuelo": "flight modes",
+        "geometría y arte": "geometry and art"
+      }
+    },
+    "chihuahua-3d": {
+      "name": "Chihuahua · 3D Atlas",
+      "state": "Chihuahua",
+      "summary": "Explore the Chihuahua Valley in 3D with real measured heights (INEGI DEM and Google 2.5D, 82% of 422,692 buildings), Cerro Grande relief, 35 historic monuments, and 5 audio guides.",
+      "stats": {
+        "edificios 3D": "3D buildings",
+        "monumentos": "monuments",
+        "audioguías": "audio guides"
+      }
+    },
+    "cordoba-3d": {
+      "name": "Córdoba 3D",
+      "state": "Veracruz",
+      "summary": "Córdoba and Fortín in 3D over their terrain, with the cathedral, Portal de Zevallos, Municipal Palace, driving mode, a guided tour, and open data.",
+      "stats": {
+        "edificios 3D": "3D buildings",
+        "monumentos": "monuments",
+        "capas de datos": "data layers"
+      }
+    },
+    "guadalajara-agua": {
+      "name": "Guadalajara in 3D",
+      "state": "Jalisco",
+      "summary": "The metropolitan area at real scale, day and night: 1.5 million buildings, ten monuments modeled one by one, the canyon, rivers, dams, and plants that treat its water. Requires WebGL 2.",
+      "stats": {
+        "edificios": "buildings",
+        "monumentos": "monuments",
+        "área construida": "built area"
+      }
+    },
+    "guanajuato-gto-the-game": {
+      "name": "Guanajuato · GTO The Game",
+      "state": "Guanajuato",
+      "summary": "Walk and fly for free, with no account, through downtown Guanajuato in your browser, with its alleyways, plazas, and monuments at real scale. The game is in beta.",
+      "stats": {
+        "monumentos": "monuments",
+        "área": "area"
+      }
+    },
+    "monterrey-atlas-regio": {
+      "name": "Monterrey · Atlas Regio",
+      "state": "Nuevo León",
+      "summary": "The Monterrey metropolitan area in 3D, from García to Juárez, facing Cerro de la Silla and the Sierra Madre, with 84 monuments, neighborhood and street search, hourly sun, and open data.",
+      "stats": {
+        "edificios 3D": "3D buildings",
+        "capas de datos": "data layers",
+        "monumentos": "monuments"
+      }
+    },
+    "morelos": {
+      "name": "Morelos · 3D Atlas",
+      "state": "Morelos",
+      "summary": "Open viewer for the 36 municipalities of Morelos: buildings and streets from Overture Maps and OpenStreetMap over real terrain, in a single 3D map.",
+      "stats": {
+        "edificios": "buildings",
+        "calles": "streets",
+        "municipios": "municipalities"
+      }
+    },
+    "pachuca-3d": {
+      "name": "Pachuca 3D",
+      "state": "Hidalgo",
+      "summary": "Pachuca in 3D with the Monumental Clock, Estadio Hidalgo, and Cristo Rey, satellite-measured building heights, streets with simulated traffic, matches on real fields, place search, and terrain.",
+      "stats": {
+        "edificios 3D": "3D buildings",
+        "con altura en datos": "with height data",
+        "lugares en el buscador": "searchable places"
+      }
+    },
+    "puebla-centro-3d": {
+      "name": "Puebla 3D · Historic Center",
+      "state": "Puebla",
+      "summary": "Explore Puebla with volcanoes in the background. Compare the 1915 map, follow the climb to the forts, and estimate walking time to historic RUTA stops. Requires WebGL 2.",
+      "stats": {
+        "huellas en la zona": "footprints in zone",
+        "modelos propios": "custom models",
+        "volcanes": "volcanoes"
+      }
+    },
+    "queretaro-en-3d": {
+      "name": "Querétaro in 3D",
+      "state": "Querétaro",
+      "summary": "Explore Los Arcos, Bernardo Quintana, Alameda Hidalgo, Gómez Morín, and Querétaro’s Historic Center in El Ánimo’s pickup, a March '13, or a QroBus.",
+      "stats": {
+        "edificios": "buildings",
+        "arcos": "arches",
+        "calles": "streets"
+      }
+    },
+    "tampico-3d": {
+      "name": "Tampico 3D",
+      "state": "Tamaulipas",
+      "summary": "Tampico, Ciudad Madero, and southern Altamira in 3D, between the Pánuco, lagoons, and the Gulf, with water that responds to wind and light, 12 monuments with 360-degree rotation, search, hourly sun, and open data.",
+      "stats": {
+        "edificios 3D": "3D buildings",
+        "monumentos": "monuments",
+        "capas de datos": "data layers"
+      }
+    },
+    "toluca-matla": {
+      "name": "Toluca · Matla, Valley Transit",
+      "state": "State of Mexico",
+      "summary": "Simulation of a proposed bus network for the Toluca Valley, on a map with 3D buildings. Citizen proposal, not official.",
+      "stats": {
+        "líneas": "lines",
+        "municipios": "municipalities",
+        "viajes en un martes simulado": "trips on a simulated Tuesday"
+      }
+    },
+    "tren-maya-3d": {
+      "name": "Tren Maya 3D",
+      "state": "Chiapas, Tabasco, Campeche, Yucatán, and Quintana Roo",
+      "summary": "Satellite timeline and 3D reconstruction of the Tren Maya, 2018 to 2026: alignment, bridges, stations, moving trains, before-and-after comparison, and official figures alongside independent ones.",
+      "stats": {
+        "km de vía": "km of track",
+        "estaciones y paraderos": "stations and stops",
+        "versiones satelitales": "satellite versions"
+      }
+    },
+    "veracruz-3d": {
+      "name": "Port of Veracruz 3D",
+      "state": "Veracruz",
+      "summary": "The Port of Veracruz and Boca del Río in 3D, with San Juan de Ulúa, the waterfront, the Gulf with waves and simulated ships, car and boat controls, a guided tour, and open data.",
+      "stats": {
+        "edificios 3D": "3D buildings",
+        "monumentos": "monuments",
+        "capas de datos": "data layers"
+      }
+    },
+    "xalapa-3d": {
+      "name": "Xalapa 3D",
+      "state": "Veracruz",
+      "summary": "Xalapa and Coatepec in 3D on their terrain, with the cathedral, the Government Palace, the Museum of Anthropology, car controls, a guided tour, and open data.",
+      "stats": {
+        "edificios 3D": "3D buildings",
+        "monumentos": "monuments",
+        "capas de datos": "data layers"
+      }
+    }
+  }
+}

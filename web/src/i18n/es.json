@@ -1,0 +1,226 @@
+{
+  "meta": {
+    "title": "México 3D · Atlas abierto y comunitario",
+    "description": "Explora mapas, juegos y visores 3D de México. Comparte tu ciudad con la comunidad y descubre datos abiertos para construirla."
+  },
+  "nav": {
+    "aria": "Principal",
+    "map": "Mapa",
+    "projects": "Proyectos",
+    "github": "GitHub",
+    "addCity": "Agregar ciudad",
+    "language": "Idioma"
+  },
+  "hero": {
+    "lead": "Atlas abierto de ciudades mexicanas",
+    "accent": "en 3D"
+  },
+  "map": {
+    "aria": "Mapa interactivo de México",
+    "reset": "Volver a la vista nacional",
+    "viewProjects": "Ver proyectos: ",
+    "gulf": "Golfo de México",
+    "pacific": "Océano Pacífico"
+  },
+  "projects": {
+    "heading": "Proyectos",
+    "kind": {
+      "atlas": "Atlas",
+      "game": "Juego",
+      "viewer": "Visor"
+    },
+    "beta": "Beta",
+    "open3d": "Abrir en 3D ↗",
+    "codeGithub": "Código en GitHub",
+    "codeSource": "Código fuente",
+    "cardGithub": "Ficha en GitHub"
+  },
+  "participate": {
+    "heading": "¿Tu ciudad falta aquí?",
+    "body": "Buscamos proyectos de Tijuana, Acapulco, Oaxaca, Mérida, Puebla y muchas ciudades más.",
+    "cta": "+ Agregar mi ciudad (PR en GitHub)",
+    "starter": "Starter nacional de datos abiertos ↗",
+    "landmarks": "Estándar de monumentos 3D ↗"
+  },
+  "cities": {
+    "aguascalientes-3d": {
+      "name": "Aguascalientes · Atlas 3D",
+      "state": "Aguascalientes",
+      "summary": "Explora el Centro Histórico, San Marcos, Tres Centurias y el Cerro del Muerto. Consulta las alturas de edificios y recorre la ciudad a distintas horas del día.",
+      "stats": {
+        "edificios": "edificios",
+        "árboles": "árboles",
+        "sitios en 3D": "sitios en 3D"
+      }
+    },
+    "bajo-mexico-sismos": {
+      "name": "Bajo México: sismos y profundidad",
+      "state": "México",
+      "summary": "Mapa 3D interactivo de los sismos M 4.5+ de México y Centroamérica (2000-2025): profundidad, losa Slab2, cortes, mecanismos focales, ruptura finita de Tehuantepec 2017 y capítulos sobre 1985 y el 19 de septiembre.",
+      "stats": {
+        "sismos M 4.5+": "sismos M 4.5+",
+        "sismos M 7+": "sismos M 7+",
+        "capítulos": "capítulos"
+      }
+    },
+    "cdmx-atlas": {
+      "name": "Ciudad de México · Atlas 3D",
+      "state": "Ciudad de México",
+      "summary": "Explora las 16 alcaldías con alturas del INEGI y predios del Catastro SAF.",
+      "stats": {
+        "edificios": "edificios",
+        "predios": "predios",
+        "monumentos": "monumentos"
+      }
+    },
+    "cdmx-eagle": {
+      "name": "Tenochtitlan 1519 · CDMX Eagle",
+      "state": "Ciudad de México",
+      "summary": "Vuela como un águila sobre Tenochtitlan en 1519, recorriendo canales, calzadas, mercados y templos en WebGPU. Requiere Chrome de escritorio con WebGPU y descarga inicial de ~305 MB.",
+      "stats": {
+        "año": "año",
+        "modos de vuelo": "modos de vuelo",
+        "geometría y arte": "geometría y arte"
+      }
+    },
+    "chihuahua-3d": {
+      "name": "Chihuahua · Atlas 3D",
+      "state": "Chihuahua",
+      "summary": "Explora el valle de Chihuahua en 3D con alturas medidas reales (INEGI MDE y Google 2.5D, 82% de 422,692 edificios), relieve del Cerro Grande, 35 monumentos históricos y 5 audioguías.",
+      "stats": {
+        "edificios 3D": "edificios 3D",
+        "monumentos": "monumentos",
+        "audioguías": "audioguías"
+      }
+    },
+    "cordoba-3d": {
+      "name": "Córdoba 3D",
+      "state": "Veracruz",
+      "summary": "Córdoba y Fortín en 3D sobre su relieve, con la catedral, el Portal de Zevallos, el Palacio Municipal, manejo en auto, recorrido y datos abiertos.",
+      "stats": {
+        "edificios 3D": "edificios 3D",
+        "monumentos": "monumentos",
+        "capas de datos": "capas de datos"
+      }
+    },
+    "guadalajara-agua": {
+      "name": "Guadalajara en 3D",
+      "state": "Jalisco",
+      "summary": "La zona metropolitana a escala real, de día y de noche: 1.5 millones de edificios, diez monumentos modelados uno por uno, la barranca, los ríos, las presas y las plantas que tratan su agua. Requiere WebGL2.",
+      "stats": {
+        "edificios": "edificios",
+        "monumentos": "monumentos",
+        "área construida": "área construida"
+      }
+    },
+    "guanajuato-gto-the-game": {
+      "name": "Guanajuato · GTO The Game",
+      "state": "Guanajuato",
+      "summary": "Camina y vuela gratis y sin cuenta por el centro de Guanajuato en el navegador, con sus callejones, plazas y monumentos a escala real. El juego está en beta.",
+      "stats": {
+        "monumentos": "monumentos",
+        "área": "área"
+      }
+    },
+    "monterrey-atlas-regio": {
+      "name": "Monterrey · Atlas Regio",
+      "state": "Nuevo León",
+      "summary": "La zona metropolitana de Monterrey en 3D, de García a Juárez, frente al Cerro de la Silla y la Sierra Madre, con 84 monumentos, buscador de colonias y calles, sol por hora y datos abiertos.",
+      "stats": {
+        "edificios 3D": "edificios 3D",
+        "capas de datos": "capas de datos",
+        "monumentos": "monumentos"
+      }
+    },
+    "morelos": {
+      "name": "Morelos · Atlas 3D",
+      "state": "Morelos",
+      "summary": "Visor abierto de los 36 municipios de Morelos: edificios y calles de Overture Maps y OpenStreetMap sobre relieve real, en un solo mapa 3D.",
+      "stats": {
+        "edificios": "edificios",
+        "calles": "calles",
+        "municipios": "municipios"
+      }
+    },
+    "pachuca-3d": {
+      "name": "Pachuca 3D",
+      "state": "Hidalgo",
+      "summary": "Pachuca en 3D con el Reloj Monumental, el Estadio Hidalgo y Cristo Rey, alturas de edificios medidas por satélite, calles con tráfico simulado, partidos en canchas reales, buscador de lugares y relieve.",
+      "stats": {
+        "edificios 3D": "edificios 3D",
+        "con altura en datos": "con altura en datos",
+        "lugares en el buscador": "lugares en el buscador"
+      }
+    },
+    "puebla-centro-3d": {
+      "name": "Puebla 3D · Centro Histórico",
+      "state": "Puebla",
+      "summary": "Explora Puebla con los volcanes al fondo. Compara el plano de 1915, sigue la subida a los fuertes y estima el tiempo a pie a los paraderos históricos de RUTA. Requiere WebGL 2.",
+      "stats": {
+        "huellas en la zona": "huellas en la zona",
+        "modelos propios": "modelos propios",
+        "volcanes": "volcanes"
+      }
+    },
+    "queretaro-en-3d": {
+      "name": "Querétaro en 3D",
+      "state": "Querétaro",
+      "summary": "Recorre Los Arcos, Bernardo Quintana, Alameda Hidalgo, Gómez Morín y el Centro Histórico de Querétaro en la camioneta de El Ánimo, un March '13 o un QroBus.",
+      "stats": {
+        "edificios": "edificios",
+        "arcos": "arcos",
+        "calles": "calles"
+      }
+    },
+    "tampico-3d": {
+      "name": "Tampico 3D",
+      "state": "Tamaulipas",
+      "summary": "Tampico, Ciudad Madero y el sur de Altamira en 3D, entre el Pánuco, las lagunas y el Golfo, con agua que responde al viento y a la luz, 12 monumentos con giro de 360 grados, buscador, sol por hora y datos abiertos.",
+      "stats": {
+        "edificios 3D": "edificios 3D",
+        "monumentos": "monumentos",
+        "capas de datos": "capas de datos"
+      }
+    },
+    "toluca-matla": {
+      "name": "Toluca · Matla, transporte del Valle",
+      "state": "Estado de México",
+      "summary": "Simulación de una red de autobuses propuesta para el Valle de Toluca, sobre mapa con edificios en 3D. Propuesta ciudadana, no oficial.",
+      "stats": {
+        "líneas": "líneas",
+        "municipios": "municipios",
+        "viajes en un martes simulado": "viajes en un martes simulado"
+      }
+    },
+    "tren-maya-3d": {
+      "name": "Tren Maya 3D",
+      "state": "Chiapas, Tabasco, Campeche, Yucatán y Quintana Roo",
+      "summary": "Cronología satelital y reconstrucción 3D del Tren Maya, 2018 a 2026: trazo, puentes, estaciones, trenes en movimiento, comparador antes y después, y cifras oficiales junto a las independientes.",
+      "stats": {
+        "km de vía": "km de vía",
+        "estaciones y paraderos": "estaciones y paraderos",
+        "versiones satelitales": "versiones satelitales"
+      }
+    },
+    "veracruz-3d": {
+      "name": "Puerto de Veracruz 3D",
+      "state": "Veracruz",
+      "summary": "El Puerto de Veracruz y Boca del Río en 3D, con San Juan de Ulúa, el malecón, el Golfo con olas y barcos simulados, manejo en auto y lancha, recorrido y datos abiertos.",
+      "stats": {
+        "edificios 3D": "edificios 3D",
+        "monumentos": "monumentos",
+        "capas de datos": "capas de datos"
+      }
+    },
+    "xalapa-3d": {
+      "name": "Xalapa 3D",
+      "state": "Veracruz",
+      "summary": "Xalapa y Coatepec en 3D sobre su relieve, con la catedral, el Palacio de Gobierno, el Museo de Antropología, manejo en auto, recorrido y datos abiertos.",
+      "stats": {
+        "edificios 3D": "edificios 3D",
+        "monumentos": "monumentos",
+        "capas de datos": "capas de datos"
+      }
+    }
+  }
+}
