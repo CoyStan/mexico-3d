@@ -67,6 +67,8 @@ El detalle alto empieza en el nivel 3, cuando un vecino reconocería su casa des
 - **Cada manzana es una tarea aparte.** Varias personas pueden avanzar a la vez, y nadie tiene que hacer la ciudad entera. Terminar los dos lados de una calle luce más que manzanas sueltas.
 - **Carga el detalle solo de cerca.** En un celular, una ventana de un metro mide unos 5 píxeles a 250 metros de la cámara. Más lejos casi no se distingue de una caja. Un celular lento o que ahorra batería se queda con las cajas.
 
+Antes que el detalle conviene la luz. [Luz y materiales](docs/luz-y-materiales.md) trae nueve técnicas con su código, lo que cuesta cada una y cuáles apagar con poca potencia.
+
 El [starter](starter/README.md#6-detalla-por-manzana-opcional) anota las claves y trae el código que cambia las cajas por el modelo.
 
 ---
@@ -126,5 +128,7 @@ High detail starts at level 3, when a neighbor would recognize their house from 
 - **List what is pending in `manzanas.json`.** It only holds the blocks someone asked for or finished, under the key INEGI gives them. The rest are fine as boxes.
 - **Each block is a task of its own.** Several people can work at once, and nobody has to do the whole city. Finishing both sides of a street looks better than scattered blocks.
 - **Load detail only up close.** On a phone, a one-meter window is about 5 pixels wide at 250 meters from the camera. Farther away it can hardly be told from a box. A slow phone, or one saving battery, keeps the boxes.
+
+Light pays off before detail does. [Light and materials](docs/luz-y-materiales.md) has nine techniques with their code, what each one costs, and which to switch off in low power.
 
 The [starter](starter/README.md#6-detalla-por-manzana-opcional) tags the keys and includes the code that swaps the boxes for the model.
