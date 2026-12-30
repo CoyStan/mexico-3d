@@ -106,13 +106,18 @@ El asistente también crea `manzanas.json`, la lista de tu ciudad. Empieza vací
 
 `nivel` es el que ya alcanzó. Con 1 es un pendiente que cualquiera puede tomar. Desde el 2, su modelo va en `manzanas/<clave>/` con el [formato de los monumentos](../spec/LANDMARK_SPEC.md), el origen en `centro` y la clave en minúsculas como `id`.
 
+Si tu ciudad tiene relieve, el modelo puede decir dónde se apoya cada edificio. Sin eso, toda la manzana queda a la altura de su centro, y en una calle inclinada unas casas flotan y otras se hunden. Son dos datos:
+
+- `_FEATURE_ID_0`: un atributo de cada vértice con el número de su edificio, desde 0.
+- `anchors`: una lista en los `extras` del nodo, con el punto `[x, z]` donde se apoya cada edificio, en metros desde `centro` y en el mismo orden.
+
 Para conocer la clave de una manzana, pega esto en la consola del visor y haz clic en un edificio:
 
 ```js
 map.on('click', 'volumen', e => console.log(e.features[0].properties.cvegeo, e.lngLat.toArray()))
 ```
 
-Copia [blocks.js](blocks.js) y [device.js](device.js) a tu visor, que necesita Three.js, y agrega esto al final del evento de carga. Espera a que la primera vista esté lista:
+Copia [blocks.js](blocks.js) y [device.js](device.js) a tu visor, que necesita Three.js. A la fuente `edificios` agrégale `promoteId: 'cvegeo'`, y esto al final del evento de carga. Espera a que la primera vista esté lista:
 
 ```js
 map.once('idle', async () => {
@@ -121,7 +126,9 @@ map.once('idle', async () => {
 })
 ```
 
-Desde el zoom 18 cambia las cajas de cada manzana por su modelo, y las regresa cuando alguien se aleja. Three.js y los modelos se descargan hasta ese momento. Las pantallas táctiles cargan `lod0.glb` y las demás `lod1.glb`. Para mirar desde la banqueta, crea el mapa con `maxPitch: 80`.
+Desde el zoom 18 cambia las cajas de cada manzana por su modelo, y las regresa cuando alguien se aleja. Three.js y los modelos se descargan un poco antes, desde el zoom 17, empezando por la manzana más cercana. Las pantallas táctiles cargan `lod0.glb` y las demás `lod1.glb`. La altura de las cajas no puede depender del zoom.
+
+Crea el mapa con `canvasContextAttributes: { antialias: true }`, o los barandales se ven dentados. Para mirar desde la banqueta, agrega `maxPitch: 80`.
 
 `device.js` decide antes de descargarlos si el equipo está para eso. Reconoce por su nombre las tarjetas gráficas lentas de Android y ChromeOS, y sabe si un iPhone o iPad está ahorrando batería. En esos equipos se quedan las cajas. No mide cuadros por segundo: en reposo un celular lento también dibuja 60, y cuando el detalle ya se trabó es tarde para decidir.
 

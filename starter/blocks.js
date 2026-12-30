@@ -1,60 +1,152 @@
 /**
  * Cambia las cajas de una manzana por su modelo cuando alguien se acerca y las regresa cuando se aleja.
- * Es opcional. Necesita MapLibre 5, Three.js y teselas hechas con city_starter.py --blocks.
+ * Es opcional. Necesita MapLibre 5 o 6, Three.js y teselas hechas con city_starter.py --blocks.
+ * La fuente de los edificios lleva `promoteId: 'cvegeo'`.
  */
 import { savingPower, slowDevice } from './device.js'
 
 // En un celular, una ventana de un metro mide unos 5 píxeles a 250 m de la cámara, cerca del zoom 18.
 // De ahí en adelante, un modelo y una caja casi se ven igual.
-const ZOOM = 18
-const METERS = 250
+const SHOW = { zoom: 18, meters: 250 }
+// El modelo se descarga un poco antes y se va un poco después, para que esté listo y nada parpadee en el límite.
+const KEEP = { zoom: 17, meters: 350 }
+// En una zona con mucho detalle solo se conservan las más cercanas.
+const MOST = 16
+const DOWNLOADS = 2
+// Una descarga que falla se intenta otra vez a los 4 y a los 15 segundos.
+const RETRIES = [4000, 15000]
+// Con relieve, los muros siguen 10 m bajo el suelo, como las cajas de MapLibre. Así ninguna esquina queda en el aire.
+const BURIED = 10
+// Una sola caja no se puede volver transparente. La que cede su lugar sube 1,000 km, detrás de la cámara.
+const AWAY = 1e6
 
-/** Prepara Three.js para dibujar sobre el mapa. Devuelve una función que carga un modelo con su luz. */
-async function createStage(map, shown) {
+const EARTH = 2 * Math.PI * 6371008.8
+const RADIANS = Math.PI / 180
+
+/** Pasa una coordenada a las unidades de MapLibre. `meter` es lo que mide ahí un metro. */
+function mercator([lng, lat]) {
+  return {
+    x: 0.5 + lng / 360,
+    y: 0.5 - Math.log(Math.tan(Math.PI / 4 + lat * RADIANS / 2)) / (2 * Math.PI),
+    meter: 1 / (EARTH * Math.cos(lat * RADIANS)),
+  }
+}
+
+/** Mueve una coordenada `x` metros al este y `z` metros al sur. */
+function offset([lng, lat], [x, z]) {
+  return [lng + x * 360 / (EARTH * Math.cos(lat * RADIANS)), lat - z * 360 / EARTH]
+}
+
+/**
+ * Prepara Three.js para dibujar sobre el mapa. Todas las manzanas comparten escena, en metros desde `origin`.
+ * `current` dice si todavía hace falta cuando Three.js termina de llegar.
+ */
+async function createStage(map, origin, current) {
   const [THREE, { GLTFLoader }, { MeshoptDecoder }] = await Promise.all([
     import('three'),
     import('three/addons/loaders/GLTFLoader.js'),
     import('three/addons/libs/meshopt_decoder.module.js'),
   ])
+  if (!current()) throw new Error('La página perdió los gráficos mientras llegaba Three.js')
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
   const camera = new THREE.Camera()
+  const models = new THREE.Group()
+  const sun = new THREE.DirectionalLight('#fff', 2.5)
+  sun.position.set(-1, 2, 1.5)
+  const scene = new THREE.Scene().add(models, sun, new THREE.HemisphereLight('#fff', '#c9b79c', 1.5))
+  const from = mercator(origin)
+  // Lleva metros con +Y arriba y -Z al norte a las unidades de MapLibre.
+  const toMap = new THREE.Matrix4().makeTranslation(from.x, from.y, 0)
+    .scale(new THREE.Vector3(from.meter, -from.meter, from.meter))
+    .multiply(new THREE.Matrix4().makeRotationX(Math.PI / 2))
+  const eye = new THREE.Vector4()
+  const move = new THREE.Matrix4()
+  const compiling = []
   let renderer
 
-  /** Lleva metros con +Y arriba y -Z al norte a las unidades de MapLibre. */
-  function place([lng, lat], altitude) {
-    const radians = Math.PI / 180
-    const scale = 1 / (2 * Math.PI * 6371008.8 * Math.cos(lat * radians))
-    const y = 0.5 - Math.log(Math.tan(Math.PI / 4 + lat * radians / 2)) / (2 * Math.PI)
-    return new THREE.Matrix4().makeTranslation(0.5 + lng / 360, y, altitude * scale)
-      .scale(new THREE.Vector3(scale, -scale, scale))
-      .multiply(new THREE.Matrix4().makeRotationX(Math.PI / 2))
-  }
   map.addLayer({
     id: 'manzanas', type: 'custom', renderingMode: '3d',
     onAdd(_, gl) {
       renderer = new THREE.WebGLRenderer({ canvas: map.getCanvas(), context: gl })
       renderer.autoClear = false
     },
+    onRemove() {
+      renderer.dispose()
+    },
     render(_, { defaultProjectionData }) {
-      for (const { scene, centro } of shown.values()) {
-        // El relieve puede llegar después que el modelo.
-        const ground = map.queryTerrainElevation(centro) ?? 0
-        camera.projectionMatrix.fromArray(defaultProjectionData.mainMatrix).multiply(place(centro, ground))
-        renderer.resetState()
-        renderer.render(scene, camera)
-      }
+      if (!models.children.length && !compiling.length) return
+      const matrix = camera.projectionMatrix.fromArray(defaultProjectionData.mainMatrix).multiply(toMap)
+      // MapLibre junta la lente con el lugar de la cámara. Three.js los pide aparte, o los brillos caen donde no son.
+      eye.set(0, 0, 1, 0).applyMatrix4(move.copy(matrix).invert())
+      camera.position.copy(eye).divideScalar(eye.w)
+      matrix.multiply(move.makeTranslation(camera.position))
+      renderer.resetState()
+      for (const { root, done } of compiling.splice(0)) renderer.compileAsync(root, camera, scene).then(done, done)
+      renderer.render(scene, camera)
     },
   })
-  return async url => {
-    const { scene: model } = await loader.loadAsync(url)
-    const sun = new THREE.DirectionalLight('#fff', 2.5)
-    sun.position.set(-1, 2, 1.5)
-    return new THREE.Scene().add(model, sun, new THREE.HemisphereLight('#fff', '#c9b79c', 1.5))
+
+  return {
+    models,
+    /** Lee un modelo y pasa sus vértices a metros, para poder subir o bajar cada edificio. */
+    async read(data) {
+      const { scene: root } = await loader.parseAsync(data, '')
+      const parts = []
+      let anchors = []
+      root.updateMatrixWorld(true)
+      root.traverse(mesh => {
+        anchors = mesh.userData.anchors ?? anchors
+        if (!mesh.isMesh) return
+        const { position: packed, _feature_id_0: building } = mesh.geometry.attributes
+        const position = new THREE.BufferAttribute(new Float32Array(packed.count * 3), 3)
+        for (let i = 0; i < packed.count; i++) position.setXYZ(i, packed.getX(i), packed.getY(i), packed.getZ(i))
+        mesh.geometry.setAttribute('position', position).applyMatrix4(mesh.matrixWorld)
+        const heights = Float32Array.from({ length: position.count }, (_, i) => position.getY(i))
+        parts.push({ mesh, position, heights, building })
+      })
+      const flat = new THREE.Group()
+      for (const { mesh } of parts) {
+        mesh.matrix.identity().decompose(mesh.position, mesh.quaternion, mesh.scale)
+        flat.add(mesh)
+      }
+      return { root: flat, parts, anchors }
+    },
+    /** Prepara los shaders dentro de un cuadro del mapa, para que no se trabe al mostrar el modelo. */
+    prepare: ({ root }) => new Promise(done => {
+      compiling.push({ root, done })
+      map.triggerRepaint()
+    }),
+    /** Suelta a quien esperaba un cuadro que ya no va a llegar. */
+    release() {
+      for (const { done } of compiling.splice(0)) done()
+    },
+    /** Apoya cada edificio en su propio suelo. Sin `anchors`, toda la manzana va a la altura de su centro. */
+    settle({ centro, model }) {
+      const ground = point => map.queryTerrainElevation(point) ?? 0
+      const middle = ground(centro)
+      const lift = model.anchors.map(anchor => ground(offset(centro, anchor)) - middle)
+      const buried = map.getTerrain() ? BURIED : 0
+      const settled = [buried, middle, ...lift].map(height => height.toFixed(1)).join()
+      if (settled === model.settled) return
+      model.settled = settled
+      const at = mercator(centro)
+      model.root.position.set(at.x - from.x, middle * at.meter, at.y - from.y).divideScalar(from.meter)
+      model.root.scale.setScalar(at.meter / from.meter)
+      for (const { mesh, position, heights, building } of model.parts) {
+        for (let i = 0; i < position.count; i++) {
+          const own = building ? lift[building.getX(i)] ?? 0 : 0
+          position.setY(i, heights[i] + own - (heights[i] < 0.01 ? buried : 0))
+        }
+        position.needsUpdate = true
+        mesh.geometry.computeBoundingSphere()
+      }
+      map.triggerRepaint()
+    },
   }
 }
 
-function dispose(scene) {
-  scene.traverse(({ geometry, material }) => {
+function dispose({ root }) {
+  root.traverse(({ geometry, material }) => {
     geometry?.dispose()
     for (const one of [material ?? []].flat()) {
       for (const value of Object.values(one)) if (value?.isTexture) value.dispose()
@@ -63,57 +155,141 @@ function dispose(scene) {
   })
 }
 
+async function download(url) {
+  const response = await fetch(url)
+  if (!response.ok) throw new Error(`${url} respondió ${response.status}`)
+  return response.arrayBuffer()
+}
+
 export async function addBlocks(map, layer, { list = './manzanas.json', folder = './manzanas/' } = {}) {
-  const blocks = Object.entries(await (await fetch(list)).json()).filter(([, { nivel }]) => nivel > 1)
+  const blocks = Object.entries(await (await fetch(list)).json())
+    .filter(([, { nivel }]) => nivel > 1)
+    .map(([key, { centro }]) => ({ key, centro, failures: 0, wait: 0 }))
   // Con una tarjeta gráfica lenta se quedan las cajas.
   if (!blocks.length || slowDevice(map.getCanvas())) return
+  const { source, sourceLayer } = map.getLayer(layer)
+  if (!map.getSource(source).promoteId) throw new Error(`A la fuente "${source}" le falta promoteId: 'cvegeo'`)
   // Los celulares y las tabletas cargan el nivel ligero de cada modelo.
   const file = matchMedia('(any-pointer: coarse)').matches ? 'lod0.glb' : 'lod1.glb'
-  const filter = map.getFilter(layer)
-  const near = new Set()
-  const shown = new Map()
   let saving = savingPower()
+  let downloads = 0
+  let lost = false
+  let timer
   let stage
+  let ready
 
-  /** Quita del mapa las cajas de las manzanas que ya muestran su modelo. */
-  function hideBoxes() {
-    const boxes = ['!', ['in', ['get', 'cvegeo'], ['literal', [...shown.keys()]]]]
-    map.setFilter(layer, filter ? ['all', filter, boxes] : boxes)
+  // La caja se va en el mismo cuadro en que llega el modelo. Un filtro rehace las teselas y deja huecos.
+  for (const name of ['fill-extrusion-height', 'fill-extrusion-base']) {
+    const value = map.getPaintProperty(layer, name) ?? 0
+    if (JSON.stringify(value).includes('["zoom"]')) throw new Error(`${name} no puede depender del zoom`)
+    map.setPaintProperty(layer, name, ['case', ['boolean', ['feature-state', 'modelo'], false], AWAY, value])
+  }
+  function swap(block, modelo) {
+    block.shown = modelo
+    if (modelo) ready.models.add(block.model.root)
+    else ready.models.remove(block.model.root)
+    map.setFeatureState({ source, sourceLayer, id: block.key }, { modelo })
     map.triggerRepaint()
   }
-  async function show(key, centro) {
-    // Three.js llega con la primera manzana y no al abrir la página.
-    stage ??= createStage(map, shown)
-    const load = await stage
-    const scene = await load(`${folder}${key}/${file}`)
-    // Mientras llegaba, alguien pudo alejarse, o irse y volver.
-    if (!near.has(key) || shown.has(key)) return dispose(scene)
-    shown.set(key, { scene, centro })
-    hideBoxes()
+  function openStage(origin) {
+    const opening = createStage(map, origin, () => stage === opening)
+    // Si Three.js no llegó, la siguiente manzana lo pide de nuevo.
+    opening.catch(() => { if (stage === opening) stage = undefined })
+    return opening
   }
-  function hide(key) {
-    if (!shown.has(key)) return
-    dispose(shown.get(key).scene)
-    shown.delete(key)
-    hideBoxes()
+  async function load(block) {
+    // Three.js llega con la primera manzana y no al abrir la página.
+    const current = stage ??= openStage(block.centro)
+    const [loaded, data] = await Promise.all([current, download(`${folder}${block.key}/${file}`)])
+    const model = await loaded.read(data)
+    await loaded.prepare(model)
+    // Mientras llegaba, alguien pudo alejarse, o el celular quitarle los gráficos a la página.
+    if (stage !== current || !block.near) return dispose(model)
+    ready = loaded
+    block.model = model
   }
   function update() {
-    const close = !saving && map.getZoom() >= ZOOM
-    for (const [key, { centro }] of blocks) {
-      const inside = close && map.getCenter().distanceTo({ lng: centro[0], lat: centro[1] }) < METERS
-      if (inside && !near.has(key)) {
-        near.add(key)
-        show(key, centro).catch(error => console.warn(`La manzana ${key} se queda como caja:`, error))
-      } else if (!inside && near.delete(key)) hide(key)
+    if (lost) return
+    const center = map.getCenter()
+    const zoom = map.getZoom()
+    const view = map.getBounds()
+    const inside = ({ meters }, limit) => !saving && zoom >= limit.zoom && meters < limit.meters
+    for (const block of blocks) {
+      const point = { lng: block.centro[0], lat: block.centro[1] }
+      block.meters = center.distanceTo(point)
+      // Primero lo que está a la vista y luego lo más cercano. Las que ya cargaron tienen ventaja.
+      block.order = block.meters + (view.contains(point) ? 0 : KEEP.meters) - (block.model ? 60 : 0)
+      block.near = false
+    }
+    const near = blocks.filter(block => inside(block, KEEP)).sort((a, b) => a.order - b.order).slice(0, MOST)
+    for (const block of near) block.near = true
+    for (const block of blocks) {
+      if (!block.near) block.failures = block.wait = 0
+      if (!block.model) continue
+      if (!block.near) {
+        if (block.shown) swap(block, false)
+        dispose(block.model)
+        block.model = undefined
+      } else if (!block.shown && inside(block, SHOW)) {
+        ready.settle(block)
+        swap(block, true)
+      }
+    }
+    const next = near.filter(({ model, busy, wait }) => !model && !busy && wait <= Date.now())
+    for (const block of next.slice(0, DOWNLOADS - downloads)) {
+      block.busy = true
+      downloads++
+      load(block).then(() => { block.failures = 0 }, error => {
+        const pause = RETRIES[block.failures++] ?? Infinity
+        block.wait = Date.now() + pause
+        if (pause < Infinity) setTimeout(update, pause)
+        console.warn(`La manzana ${block.key} se queda como caja${pause < Infinity ? ' por ahora' : ''}:`, error)
+      }).finally(() => {
+        block.busy = false
+        downloads--
+        update()
+      })
     }
   }
 
+  // Carga desde que el mapa se mueve hacia una manzana, y no hasta que llega.
+  map.on('move', () => {
+    timer ??= setTimeout(() => {
+      timer = undefined
+      update()
+    }, 200)
+  })
+  map.on('moveend', update)
+  // El relieve puede llegar después que el modelo.
+  map.on('idle', () => {
+    for (const block of blocks) if (block.shown) ready.settle(block)
+  })
   // El ahorro de batería va y viene. Se pregunta otra vez cuando alguien regresa a la página.
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState !== 'visible') return
     saving = savingPower()
     update()
   })
-  map.on('moveend', update)
+  // Mientras la página está en segundo plano, un celular puede quitarle los gráficos y devolverlos después.
+  // MapLibre recupera sus capas, pero no esta, así que los modelos se cargan de nuevo.
+  map.on('webglcontextlost', () => {
+    lost = true
+    stage?.then(({ release }) => release(), () => {})
+    stage = ready = undefined
+    for (const block of blocks) {
+      block.model = undefined
+      block.shown = false
+    }
+  })
+  map.on('webglcontextrestored', () => map.once('idle', () => {
+    lost = false
+    if (map.getLayer('manzanas')) map.removeLayer('manzanas')
+    for (const { key } of blocks) map.setFeatureState({ source, sourceLayer, id: key }, { modelo: false })
+    // MapLibre 6.23.1 deja manchas blancas en el suelo con relieve. Se quitan al ponerlo de nuevo.
+    const relief = map.getTerrain()
+    if (relief) map.setTerrain(null).setTerrain(relief)
+    update()
+  }))
   update()
+  return blocks
 }
