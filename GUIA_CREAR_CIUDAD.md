@@ -36,7 +36,27 @@ Si quieres construir una ciudad entera (edificios, relieve, transporte y decenas
    - Publica tu proyecto en GitHub Pages o tu dominio.
    - Haz fork de `CoyStan/mexico-3d`, agrega tu ficha en `cities/<tu-ciudad>.json`, valida con `python3 scripts/validate_registry.py` y abre un PR.
 
-### 3. Prompt listo para darle a tu agente
+### 3. Que corra fluido en un celular
+
+Mucha gente abrirá tu ciudad desde un celular. Antes de agregar más detalle, comprueba que la vista inicial cumpla estos límites:
+
+| En un celular | Límite | Cómo medirlo |
+| --- | --- | --- |
+| Descarga hasta ver la ciudad | 5 MB | Panel Network de Chrome, con la caché desactivada |
+| Resolución del mapa | 2 píxeles por punto | `map.getPixelRatio()` |
+| Llamadas de dibujo por cuadro | 300 | Extensión Spector.js, con todas las pasadas |
+| Dibujo sin tocar la pantalla | Ninguno, o 30 cuadros por segundo si hay tráfico o agua | Panel Performance de Chrome, 5 segundos sin mover nada |
+
+Lo que más ayuda, con código abierto de ciudades del registro:
+
+- **Pide las teselas a la vez.** Chrome atiende en fila los rangos de una misma dirección. [Oaxaca](https://github.com/groobybugs/oaxaca-3d/blob/main/src/archive.ts) usa una dirección por rango.
+- **Carga primero lo cercano y libera lo lejano.** [Oaxaca](https://github.com/groobybugs/oaxaca-3d/blob/main/src/cityChunks.ts) divide la ciudad en bloques y los prepara en un worker.
+- **Junta en una malla lo que comparte material** dentro de cada zona y usa instancias para árboles y postes. Menos mallas son menos llamadas de dibujo.
+- **Elige el detalle por el tamaño en pantalla.** [Morelos](https://github.com/LuvazAng/mexico-3d/blob/main/web/public/morelos/ciudad.js) cambia al modelo detallado según cuántos píxeles ocupa un metro.
+- **Baja la calidad si el equipo no alcanza.** [Tampico](https://github.com/manuelrdz16/tampico-3d/blob/main/web/src/calidad.js) mide los cuadros y reduce primero la resolución.
+- **Dibuja solo cuando algo cambia.** En una capa propia de MapLibre, llama a `triggerRepaint` cuando haya un cambio y no en cada cuadro.
+
+### 4. Prompt listo para darle a tu agente
 
 Puedes clonar este repositorio, abrir **T3 Code** y pegar algo como esto:
 
@@ -44,7 +64,7 @@ Puedes clonar este repositorio, abrir **T3 Code** y pegar algo como esto:
 Lee AGENTS.md, GUIA_CREAR_CIUDAD.md, starter/README.md y spec/LANDMARK_SPEC.md.
 Quiero construir un mapa 3D abierto de <TU CIUDAD>, <TU ESTADO>.
 1. Genera la configuración inicial con starter/ para el bounding box de mi ciudad usando datos abiertos (Overture Maps, OpenStreetMap e INEGI CEM 3.0 / Copernicus GLO-30).
-2. Arma un visor web ligero con MapLibre GL JS + Three.js que corra fluido en celular y computadora.
+2. Arma un visor web con MapLibre GL JS + Three.js que cumpla en celular los límites de la sección 3 de GUIA_CREAR_CIUDAD.md. Mídelos en el sitio compilado y dame las cifras antes de agregar más detalle.
 3. Modela los primeros 5 monumentos icónicos siguiendo spec/LANDMARK_SPEC.md.
 4. Cuando esté publicado, prepara la ficha cities/<tu-ciudad>.json y valida con python3 scripts/validate_registry.py.
 ```
@@ -76,7 +96,27 @@ Building a full 3D city (millions of footprints, elevation, transit layers, and 
 3. **Model local landmarks:** Follow [`spec/LANDMARK_SPEC.md`](spec/LANDMARK_SPEC.md) (real meters, `y=0` base, verified heights, smooth normals, `_PANEL` material tags, Meshopt `< 300 KB`) so models are reusable across viewers and games.
 4. **Publish and register:** Host your live build on GitHub Pages or your own domain, fork `CoyStan/mexico-3d`, add `cities/<your-city>.json`, run `python3 scripts/validate_registry.py`, and open a pull request.
 
-### 3. Starter prompt for your coding agent
+### 3. Keep it smooth on a phone
+
+Many people will open your city on a phone. Before you add more detail, check that the opening view meets these limits:
+
+| On a phone | Limit | How to measure it |
+| --- | --- | --- |
+| Download until the city shows | 5 MB | Chrome's Network panel, with the cache disabled |
+| Map resolution | 2 pixels per point | `map.getPixelRatio()` |
+| Draw calls per frame | 300 | Spector.js extension, counting every pass |
+| Drawing while nobody touches it | None, or 30 frames per second with traffic or water | Chrome's Performance panel, 5 seconds without moving anything |
+
+What helps most, with open code from cities in the registry:
+
+- **Request tiles in parallel.** Chrome serves ranges of the same address one after another. [Oaxaca](https://github.com/groobybugs/oaxaca-3d/blob/main/src/archive.ts) gives each range its own address.
+- **Load what is near first and release what is far.** [Oaxaca](https://github.com/groobybugs/oaxaca-3d/blob/main/src/cityChunks.ts) splits the city into blocks and prepares them in a worker.
+- **Merge what shares a material** into one mesh per area, and use instances for trees and posts. Fewer meshes mean fewer draw calls.
+- **Choose detail by size on screen.** [Morelos](https://github.com/LuvazAng/mexico-3d/blob/main/web/public/morelos/ciudad.js) switches to the detailed model by how many pixels a metre covers.
+- **Lower the quality when the device can't keep up.** [Tampico](https://github.com/manuelrdz16/tampico-3d/blob/main/web/src/calidad.js) times its frames and reduces resolution first.
+- **Draw only when something changes.** In a custom MapLibre layer, call `triggerRepaint` on a change, not on every frame.
+
+### 4. Starter prompt for your coding agent
 
 Clone this repo, open **T3 Code**, and hand this to your agent:
 
@@ -84,7 +124,7 @@ Clone this repo, open **T3 Code**, and hand this to your agent:
 Read AGENTS.md, GUIA_CREAR_CIUDAD.md, starter/README.md, and spec/LANDMARK_SPEC.md.
 Help me build an open 3D city map for <YOUR CITY>, <YOUR STATE>.
 1. Bootstrap open data for the city bounding box using starter/ (Overture Maps, OpenStreetMap, INEGI CEM 3.0 / Copernicus GLO-30).
-2. Create a smooth static web viewer using MapLibre GL JS + Three.js that works well on both mobile and desktop.
+2. Create a static web viewer using MapLibre GL JS + Three.js that meets the phone limits in section 3 of GUIA_CREAR_CIUDAD.md. Measure them on the built site and give me the numbers before adding more detail.
 3. Build the first 5 iconic local landmarks following spec/LANDMARK_SPEC.md.
 4. Once deployed, create cities/<your-city>.json and verify it passes python3 scripts/validate_registry.py.
 ```

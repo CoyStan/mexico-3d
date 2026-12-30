@@ -7,11 +7,14 @@ Quick operating instructions for coding agents working with `CoyStan/mexico-3d` 
 - **Do NOT commit heavy city tile archives (`.pmtiles`, large `.bin.gz`, >10 MB assets) to this repo.** Each city keeps its large datasets in its own repository or static host and registers here with a single JSON file in `cities/`.
 
 ## Key files to read first
-- `GUIA_CREAR_CIUDAD.md`: Full bilingual (ES/EN) guide to tools, open data, multi-computer agent orchestration (T3 Code, Opus, Astra, Neon), and workflow.
+- `GUIA_CREAR_CIUDAD.md`: Full bilingual (ES/EN) guide to tools, open data, multi-computer agent orchestration (T3 Code, Opus, Astra, Neon), workflow, and performance limits for phones.
 - `spec/city.schema.json`: Strict JSON schema for `cities/*.json`.
 - `spec/LANDMARK_SPEC.md` and `spec/landmark.schema.json`: Shared open 3D landmark standard (meters, Y-up, `y=0`, real verified heights, preserved `NORMAL` & `_PANEL` tags, Meshopt `< 300 KB` for web LOD0, MIT/CC-BY/CC0).
 - `starter/`: Open-data bootstrap kit for any Mexican city (Overture Maps + OpenStreetMap + INEGI CEM 3.0 + Copernicus GLO-30).
 - `cities/_template.json`: Copy this to register a new city project.
+
+## Building a city viewer
+- Meet the phone limits in section 3 of `GUIA_CREAR_CIUDAD.md` (download, resolution, draw calls, idle drawing). Measure them on the built site and report the numbers. Never claim a limit is met without measuring it.
 
 ## Adding a city via PR
 1. Copy `cities/_template.json` to `cities/<slug>.json`.
