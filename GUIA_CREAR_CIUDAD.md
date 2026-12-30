@@ -11,10 +11,13 @@ Esta guía resume el flujo, el software y las herramientas que usamos para const
 #### Orquestación y agentes de código
 Si quieres construir una ciudad entera (edificios, relieve, transporte y decenas de monumentos 3D) sin tardar meses, trabajar con agentes en paralelo marca toda la diferencia:
 
-- **T3 Code:** Muy recomendable para coordinar agentes y tareas en paralelo, incluso repartiendo trabajo entre varias computadoras (por ejemplo, un servidor Linux para datos y mapas + una laptop o PC con GPU para modelos 3D, WebGPU o renders).
+- **Una app que maneje varios agentes a la vez:** Muy recomendable para coordinar tareas en paralelo, incluso repartiendo trabajo entre varias computadoras (por ejemplo, un servidor Linux para datos y mapas + una laptop o PC con GPU para modelos 3D, WebGPU o renders). La que ya uses sirve.
 - **Modelos recomendados según el rol:**
-  - **Opus y Astra:** Los mejores para el trabajo pesado de ingeniería 3D, geometría procedural de monumentos, shaders WebGL/WebGPU, pipelines geoespaciales (PMTiles/INEGI) y verificación visual.
-  - **Neon:** Súper amigable y muy bueno como coordinador o director para planear la arquitectura, redactar guiones, revisar avances y repartir trabajo entre agentes.
+  - **El más capaz que tengas, con esfuerzo alto:** Para lo pesado: monumentos con piedra labrada, shaders WebGL/WebGPU y lo que ya falló dos veces.
+  - **Uno mediano, o uno grande con esfuerzo medio:** Para casi todo lo demás: fachadas comunes, datos y teselas (PMTiles/INEGI), correcciones y verificación visual. En una prueba, la misma fachada costó la quinta parte que con el esfuerzo más alto, y sin etiquetas casi no se distinguían.
+  - **Uno chico y rápido:** Para buscar y ordenar. No le pidas medir una foto.
+  - **Para coordinar o dirigir:** El que mejor te explique su plan. Planear la arquitectura, redactar guiones, revisar avances y repartir trabajo gasta pocos tokens.
+- **Un solo agente para varias fachadas,** no uno por edificio: arrancar también cuesta.
 
 #### Stack geoespacial y 3D (100% open source)
 - **Datos y procesamiento:** Python 3.11+, DuckDB / `overturemaps` CLI, GDAL / `rasterio` (para modelos de elevación), `tippecanoe` y `pmtiles` (para generar teselas vectoriales ligeras sin backend).
@@ -58,7 +61,7 @@ Lo que más ayuda, con código abierto de ciudades del registro:
 
 ### 4. Prompt listo para darle a tu agente
 
-Puedes clonar este repositorio, abrir **T3 Code** y pegar algo como esto:
+Puedes clonar este repositorio, abrir tu agente de código y pegar algo como esto:
 
 ```text
 Lee AGENTS.md, GUIA_CREAR_CIUDAD.md, starter/README.md y spec/LANDMARK_SPEC.md.
@@ -78,10 +81,13 @@ Quiero construir un mapa 3D abierto de <TU CIUDAD>, <TU ESTADO>.
 #### Multi-agent orchestration
 Building a full 3D city (millions of footprints, elevation, transit layers, and dozens of custom landmarks) is much faster when you run parallel agents:
 
-- **T3 Code:** Strongly recommended for running and coordinating coding agents across multiple computers (for example, a Linux dev server for geospatial pipelines plus a GPU laptop or workstation for 3D modeling, WebGPU, or video renders).
+- **An app that runs several agents at once:** Strongly recommended for coordinating parallel work, across multiple computers too (for example, a Linux dev server for geospatial pipelines plus a GPU laptop or workstation for 3D modeling, WebGPU, or video renders). The one you already use is fine.
 - **Recommended models by role:**
-  - **Opus and Astra:** The strongest models for heavy 3D geometry, procedural landmark generation, WebGL/WebGPU shaders, geospatial tile pipelines (PMTiles/INEGI), and visual QA.
-  - **Neon:** Super friendly and great as a coordinator/director for planning architecture, writing specs, reviewing outputs, and orchestrating parallel workers.
+  - **The most capable one you have, at high effort:** For the heavy work: landmarks with carved stone, WebGL/WebGPU shaders, and whatever has failed twice.
+  - **A mid-size one, or a large one at medium effort:** For nearly everything else: ordinary fronts, data and tiles (PMTiles/INEGI), corrections, and visual QA. In one trial, the same front cost a fifth of what it did at the highest effort, and without labels the two were hard to tell apart.
+  - **A small, fast one:** For searching and sorting. Don't ask it to measure a photo.
+  - **To coordinate or direct:** Whichever explains its plan best. Planning architecture, writing specs, reviewing outputs, and handing out work takes few tokens.
+- **One agent for several fronts,** not one per building: starting up costs too.
 
 #### Open-source geospatial and 3D stack
 - **Geospatial data:** Python 3.11+, DuckDB / `overturemaps` CLI, GDAL / `rasterio`, `tippecanoe`, and `pmtiles` for serverless static vector tiles.
@@ -118,7 +124,7 @@ What helps most, with open code from cities in the registry:
 
 ### 4. Starter prompt for your coding agent
 
-Clone this repo, open **T3 Code**, and hand this to your agent:
+Clone this repo, open your coding agent, and hand it this:
 
 ```text
 Read AGENTS.md, GUIA_CREAR_CIUDAD.md, starter/README.md, and spec/LANDMARK_SPEC.md.
