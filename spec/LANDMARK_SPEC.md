@@ -20,6 +20,7 @@ Registra en `height_m` la altura real de la base al punto más alto modelado. En
 
 - Incluye `attributes` con los valores `["NORMAL", "_PANEL"]`. Cada primitiva de ambos niveles conserva normales unitarias por vértice y un atributo escalar entero sin signo `_PANEL` (`UNSIGNED_BYTE` o `UNSIGNED_SHORT`), sin normalización.
 - En `panels` relaciona cada índice decimal con una clase PBR, por ejemplo `{"0":"piedra","1":"vidrio","2":"metal"}`. Conserva los índices entre niveles. Separa vértices en las fronteras entre clases y asigna materiales glTF metallic-roughness como presentación predeterminada.
+- Deja al menos 2 cm entre dos superficies paralelas de distinto color, como un guardapolvo y su muro. En el mismo plano parpadean al mover el mapa.
 - Empaqueta texturas y buffers dentro del GLB. Verifica los atributos después de comprimir o simplificar.
 
 ## Compresión
@@ -42,8 +43,6 @@ Indica `author` y `license` (MIT, CC-BY-4.0 o CC0-1.0) y adjunta los créditos y
 python3 scripts/validate_landmark.py ruta/al/monumento
 ```
 
-Puedes pasarle varias carpetas a la vez. El esquema solo verifica metadatos. El script revisa también el peso, los atributos, las medidas y el orden de los niveles. Corrige los errores y confirma los avisos. Acepta diferencias de 50 cm en el anclaje y, en la altura, de 50 cm o 1 %, lo que sea mayor. El modelo puede bajar de y=0 para asentarse en un terreno inclinado, con aviso a partir de 2 m.
-
-Meshopt oculta los índices de `_PANEL`. Para comprobarlos, copia el manifiesto y los GLB sin comprimir a otra carpeta, con los mismos nombres, y revísala con el script. Ahí no importa que `lod0.glb` pese de más.
+Puedes pasarle varias carpetas a la vez. El esquema solo verifica metadatos. El script revisa también el peso, los atributos, las medidas, el orden de los niveles y si alguna superficie parpadea. Corrige los errores y confirma los avisos. Acepta diferencias de 50 cm en el anclaje y, en la altura, de 50 cm o 1 %, lo que sea mayor. El modelo puede bajar de y=0 para asentarse en un terreno inclinado, con aviso a partir de 2 m.
 
 Después pasa ambos archivos por el [validador de glTF](https://github.khronos.org/glTF-Validator/), que revisa el resto del formato. Ábrelos en un visor y alterna niveles sobre el mapa. Revisa la orientación y la continuidad de los materiales.

@@ -4,12 +4,15 @@ import math
 import struct
 import sys
 from collections import Counter
-from itertools import islice
+from itertools import islice, repeat
 from pathlib import Path
 from types import SimpleNamespace
 
 from jsonschema import Draft202012Validator
 from referencing import Registry, Resource
+
+from flicker import find_flicker
+from meshopt import UnknownVersion, read_attributes, read_triangles
 
 SPEC = Path(__file__).resolve().parents[1] / "spec"
 LOD0_BYTES = 300_000
@@ -20,13 +23,17 @@ BURIED = 2  # metros que puede bajar de y = 0 sin aviso
 METERS = 0.5  # diferencia que se acepta en altura, anclaje y huella
 HEIGHT_SHARE = 0.01  # o 1 % de la altura
 SIDE_SHARE = 0.05  # o 5 % del lado de la huella
+FLICKER_SHARE = 0.0005  # parte de lo visible que puede parpadear sin aviso
+COLOR = 0.04  # diferencia de color que se alcanza a ver
 
 # Los archivos vienen de otras personas: estos topes evitan agotar la memoria
 MAX_FILE = 50_000_000
 MAX_JSON = 5_000_000
+MAX_POINTS = 1_000_000  # vértices o triángulos
 
 # Bytes de cada tipo de dato y divisor cuando viene normalizado
 COMPONENTS = {5120: (1, 127), 5121: (1, 255), 5122: (2, 32767), 5123: (2, 65535), 5125: (4, 1), 5126: (4, 1)}
+CODES = {5120: "b", 5121: "B", 5122: "h", 5123: "H", 5125: "I", 5126: "f"}
 SIZES = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT2": 4, "MAT3": 9, "MAT4": 16}
 IDENTITY = [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0]
 RULES = {
@@ -60,7 +67,8 @@ MANIFEST = Draft202012Validator(load_schema("landmark.schema.json"), registry=Re
 INDEX = {"type": "integer", "minimum": 0}
 COUNT = {"type": "integer", "minimum": 1}
 RANGE = {"buffer": INDEX, "byteOffset": INDEX, "byteLength": INDEX, "byteStride": COUNT}
-MESHOPT = record("buffer byteLength", **RANGE)
+MESHOPT = record("buffer byteLength byteStride count mode", **RANGE, count=COUNT, mode={"type": "string"},
+                 filter={"type": "string"})
 GLTF = Draft202012Validator(record(
     "asset scenes nodes meshes accessors bufferViews buffers",
     asset=record("version", version={"type": "string", "pattern": r"^2\.\d+$"}),
@@ -69,7 +77,7 @@ GLTF = Draft202012Validator(record(
                        translation=vector(3), rotation=vector(4), scale=vector(3))),
     meshes=array(record("primitives", primitives=array(record(
         "attributes", attributes={**record("POSITION"), "additionalProperties": INDEX},
-        indices=INDEX, mode={"type": "integer", "minimum": 0, "maximum": 6})))),
+        indices=INDEX, material=INDEX, mode={"type": "integer", "minimum": 0, "maximum": 6})))),
     accessors=array(record(
         "componentType count type", componentType={"enum": [*COMPONENTS]}, type={"enum": [*SIZES]}, count=COUNT,
         normalized={"type": "boolean"}, bufferView=INDEX, byteOffset=INDEX,
@@ -77,7 +85,10 @@ GLTF = Draft202012Validator(record(
     bufferViews=array(record("buffer byteLength", **RANGE, extensions=record(
         EXT_meshopt_compression=MESHOPT, KHR_meshopt_compression=MESHOPT))),
     buffers=array(record("byteLength", byteLength=COUNT)), images=array(record(bufferView=INDEX)),
-    materials=array(record()), extensionsUsed=array({"type": "string"})))
+    materials=array(record(
+        name={"type": "string"}, doubleSided={"type": "boolean"}, emissiveFactor=vector(3),
+        pbrMetallicRoughness=record(baseColorFactor=vector(4), baseColorTexture=record("index", index=INDEX)))),
+    extensionsUsed=array({"type": "string"})))
 
 
 def explain(error):
@@ -171,14 +182,48 @@ def read_glb(data):
     return gltf, binary
 
 
-def panel_values(views, binary, accessor):
-    view = views[accessor["bufferView"]] if "bufferView" in accessor else None
-    if view is None or packed(view) or "sparse" in accessor:
-        return {accessor["min"][0], accessor["max"][0]} if accessor.get("min") and accessor.get("max") else None
-    start, end, stride = span(views, accessor)
-    data = binary[view.get("byteOffset", 0):][:end]
-    columns = (data[start + i::stride] for i in range(COMPONENTS[accessor["componentType"]][0]))
-    return {int.from_bytes(value, "little") for value in set(zip(*columns))}
+def unpack(source, data):
+    stride, count, mode = source["byteStride"], source["count"], source["mode"]
+    if source.get("filter", "NONE") != "NONE" or mode == "INDICES":
+        return None
+    if mode == "TRIANGLES":
+        return struct.pack(f"<{count}{'H' if stride == 2 else 'I'}", *read_triangles(data, count))
+    return read_attributes(data, count, stride)
+
+
+def read_view(gltf, binary, index, done):
+    # Los datos de una vista, ya sin comprimir. None si están en un formato que no se lee aquí
+    if index not in done:
+        view = gltf["bufferViews"][index]
+        source = packed(view)
+        data = binary[(source or view).get("byteOffset", 0):][:(source or view)["byteLength"]]
+        if source:
+            if source["byteStride"] * source["count"] != view["byteLength"]:
+                raise ValueError("sus datos comprimidos no miden lo que dicen. Vuelve a comprimirlo.")
+            if view["byteLength"] + sum(len(other) for other in done.values() if other) > MAX_FILE:
+                raise ValueError(f"descomprimido pasa de {MAX_FILE:,} bytes, el máximo que revisa este script.")
+            try:
+                data = unpack(source, data)
+            except UnknownVersion:
+                data = None
+            except (IndexError, ValueError, struct.error):
+                raise ValueError("sus datos comprimidos están dañados. Vuelve a comprimirlo.") from None
+        done[index] = data
+    return done[index]
+
+
+def read_values(gltf, binary, accessor, done):
+    # Una tupla por vértice o por índice. None si no se puede leer
+    if "bufferView" not in accessor or "sparse" in accessor:
+        return None
+    data = read_view(gltf, binary, accessor["bufferView"], done)
+    if data is None:
+        return None
+    start, end, stride = span(gltf["bufferViews"], accessor)
+    code, parts = CODES[accessor["componentType"]], SIZES[accessor["type"]]
+    layout = f"<{parts}{code}"
+    space = stride - struct.calcsize(layout)
+    return struct.iter_unpack(f"{layout}{space}x", bytes(data[start:end]) + bytes(space))
 
 
 def local_matrix(node):
@@ -266,13 +311,53 @@ def scene_meshes(gltf):
             yield node["mesh"], matrix
 
 
+def read_materials(gltf):
+    # Dos materiales cuentan como uno si su color no se distingue. El último es el que usa glTF si falta
+    materials, colors = [], []
+    for material in [*gltf.get("materials", []), {}]:
+        surface = material.get("pbrMetallicRoughness", {})
+        color = (surface.get("baseColorTexture", {}).get("index", -1), *material.get("emissiveFactor", (0, 0, 0)),
+                 *surface.get("baseColorFactor", (1, 1, 1))[:3])
+        colors.append(color)
+        same = next(i for i, other in enumerate(colors) if all(abs(a - b) < COLOR for a, b in zip(color, other)))
+        materials.append(SimpleNamespace(name=material.get("name", "sin nombre")[:40], color=same,
+                                         both_sides=material.get("doubleSided", False)))
+    return materials
+
+
+def read_surface(gltf, binary, done):
+    # Los triángulos de toda la escena, ya en su lugar. None si hay partes que no se leen aquí
+    points, triangles = [], []
+    for index, matrix in scene_meshes(gltf):
+        a, b, c, _, d, e, f, _, g, h, i, _, x, y, z, _ = matrix
+        # Una matriz que refleja voltea sus caras
+        mirrored = a * (e * i - f * h) - d * (b * i - c * h) + g * (b * f - c * e) < 0
+        for primitive in gltf["meshes"][index]["primitives"]:
+            position = gltf["accessors"][primitive["attributes"]["POSITION"]]
+            corners = read_values(gltf, binary, position, done)
+            order = ([(number,) for number in range(position["count"])] if "indices" not in primitive
+                     else read_values(gltf, binary, gltf["accessors"][primitive["indices"]], done))
+            if (corners is None or order is None or primitive.get("mode", 4) != 4
+                    or max(len(points) + position["count"], len(triangles)) > MAX_POINTS):
+                return None
+            order = [len(points) + number for number, in order]
+            one, two, three = order[::3], order[1::3], order[2::3]
+            triangles += zip(one, *((three, two) if mirrored else (two, three)), repeat(primitive.get("material", -1)))
+            unit = COMPONENTS[position["componentType"]][1] if position.get("normalized") else 1
+            points += [(a * u + d * v + g * w + x, b * u + e * v + h * w + y, c * u + f * v + i * w + z)
+                       for u, v, w in ((p / unit, q / unit, r / unit) for p, q, r in corners)]
+    if not all(math.isfinite(value) for point in points for value in point):
+        raise ValueError("tiene vértices sin una posición válida. Vuelve a exportarlo.")
+    return points, triangles
+
+
 def read_level(path):
     data = read_file(path)
     gltf, binary = read_glb(data)
     views = gltf["bufferViews"]
     level = SimpleNamespace(
         size=len(data), triangles=0, draws=0, primitives=0, faults=Counter(), accessors={}, panels=set(), unread=False,
-        materials=len(gltf.get("materials", [])), textures=Counter(),
+        materials=len(gltf.get("materials", [])), textures=Counter(), flicker=None,
         extensions=sorted(set(gltf.get("extensionsUsed", []))))
     for image in gltf.get("images", []):
         view = views[image["bufferView"]]
@@ -294,10 +379,14 @@ def read_level(path):
     # Muchos accesores sobre los mismos datos harían eterna la lectura
     if sum(accessor["count"] for accessor in level.accessors.values()) > MAX_FILE:
         raise ValueError("repite demasiadas veces los datos de _PANEL. Vuelve a exportarlo.")
+    done = {}
     for accessor in level.accessors.values():
-        values = panel_values(views, binary, accessor)
+        values = read_values(gltf, binary, accessor, done)
         level.unread |= values is None
-        level.panels |= values or set()
+        level.panels |= {value for value, in values or ()}
+    surface = read_surface(gltf, binary, done)
+    if surface:
+        level.flicker = find_flicker(*surface, read_materials(gltf))
     return level
 
 
@@ -375,8 +464,13 @@ def check(folder):
         for (problem, remedy), count in level.faults.items():
             yield "ERROR", f"{name}: {problem} en {count} de {level.primitives} primitivas. {remedy}"
         if level.unread:
-            yield "AVISO", (f"{name}: no se pudieron leer los índices de _PANEL, casi siempre porque están "
-                            "comprimidos. Comprueba también una carpeta con los GLB originales.")
+            yield "AVISO", (f"{name}: no se pudieron leer los índices de _PANEL. Comprueba también una carpeta con los "
+                            "GLB sin comprimir.")
+        if level.flicker and level.flicker.share > FLICKER_SHARE:
+            place = ", ".join(f"{axis} = {value:.1f}" for axis, value in zip("xyz", level.flicker.place))
+            yield "AVISO", (f"{name}: el {100 * level.flicker.share:.1f} % de lo que se ve parpadea al mover el mapa, "
+                            f"sobre todo en {place}. Ahí hay dos superficies en el mismo plano, con los materiales "
+                            f"{' y '.join(level.flicker.materials)}. Sepáralas 2 cm o quita la que no debe verse.")
         for kind, text in check_level(level, manifest) if manifest else ():
             yield kind, f"{name}: {text}"
     light, detailed = levels.get("lod0.glb"), levels.get("lod1.glb")

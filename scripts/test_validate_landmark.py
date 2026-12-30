@@ -3,6 +3,7 @@ import json
 import struct
 import tempfile
 import unittest
+from base64 import b64decode
 from contextlib import redirect_stdout
 from io import StringIO
 from pathlib import Path
@@ -47,6 +48,16 @@ class Model:
         self.binary += data + bytes(-len(data) % 4)
         self.gltf["buffers"][0]["byteLength"] = len(self.binary)
         return len(self.gltf["bufferViews"]) - 1
+
+    def add_wall(self, name, color, z, low=0, high=10):
+        """Una pared que mira hacia +z, con su propio material."""
+        corners = (-5, low, z), (5, low, z), (5, high, z), (-5, high, z)
+        view = self.add(struct.pack("<18f", *(value for i in (0, 1, 2, 0, 2, 3) for value in corners[i])))
+        self.gltf["accessors"].append({**self.position, "bufferView": view})
+        self.gltf["materials"].append({"name": name, "pbrMetallicRoughness": {"baseColorFactor": [*color, 1]}})
+        attributes = {**self.primitive["attributes"], "POSITION": len(self.gltf["accessors"]) - 1}
+        self.gltf["meshes"][0]["primitives"].append(
+            {"attributes": attributes, "material": len(self.gltf["materials"]) - 1})
 
     def pack(self):
         text = json.dumps(self.gltf).encode()
@@ -141,14 +152,52 @@ class LandmarkTest(unittest.TestCase):
         self.expect("no están en panels: 7.", "no están en panels: 259.")
 
     def test_packed_panels(self):
-        for model, name in ((self.light, "EXT_meshopt_compression"), (self.detailed, "KHR_meshopt_compression")):
-            view = model.gltf["bufferViews"][2]
-            view["extensions"] = {name: {**view, "byteLength": 1}}
-            view["buffer"] = 1
-        self.detailed.panel.update(min=[0], max=[8])
-        results = self.check()
-        self.expect("lod0.glb: no se pudieron leer los índices de _PANEL", kind="AVISO", results=results)
-        self.expect("lod1.glb: usa índices de _PANEL que no están en panels: 8.", results=results)
+        # Seis vértices con los paneles 0 y 7, comprimidos con meshoptimizer
+        packed = b64decode("oAIO3t4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA")
+        for name, data, change, kind, text in (
+                ("EXT_meshopt_compression", packed, {}, "ERROR", "no están en panels: 7."),
+                ("KHR_meshopt_compression", packed, {}, "ERROR", "no están en panels: 7."),
+                ("EXT_meshopt_compression", packed[:20], {}, "ERROR", "sus datos comprimidos están dañados"),
+                ("EXT_meshopt_compression", packed, {"count": 10 ** 12}, "ERROR", "no miden lo que dicen"),
+                # Un filtro y la versión siguiente del formato, que aquí no se leen
+                ("EXT_meshopt_compression", packed, {"filter": "EXPONENTIAL"}, "AVISO", "no se pudieron leer"),
+                ("KHR_meshopt_compression", b"\xa1" + packed[1:], {}, "AVISO", "no se pudieron leer")):
+            with self.subTest(name=name, start=data[0], size=len(data), change=change):
+                self.light = Model(2)
+                source = self.light.gltf["bufferViews"][self.light.add(data)]
+                source = {**source, "byteStride": 4, "count": 6, "mode": "ATTRIBUTES", **change}
+                self.light.gltf["bufferViews"][2] = {
+                    "buffer": 1, "byteLength": 24, "byteStride": 4, "extensions": {name: source}}
+                results = self.check()
+                self.assertEqual([kind], [label for label, _ in results if label != "DATOS"], results)
+                self.expect(text, kind=kind, results=results)
+
+    def test_flicker(self):
+        cream, red = (1, 0.9, 0.7), (0.6, 0.1, 0.1)
+        wall, base = ("muro", cream, 2), ("guardapolvo", red, 2, 0, 2)
+        for walls, scale, warnings in (
+                ([wall, base], 1, [
+                    "el 20.0 % de lo que se ve parpadea al mover el mapa, sobre todo en x = 0.4, y = 1.1, z = 2.0. Ahí "
+                    "hay dos superficies en el mismo plano, con los materiales guardapolvo y muro."]),
+                # Casi del mismo color, o separadas 2 cm
+                ([wall, ("guardapolvo", (1, 0.91, 0.72), 2, 0, 2)], 1, []),
+                ([wall, ("guardapolvo", red, 2.02, 0, 2)], 1, []),
+                # Otra pared las tapa, también cuando la escala refleja el modelo
+                ([wall, base, ("muro", cream, 2.1)], 1, []), ([wall, base, ("muro", cream, 2.1)], -1, []),
+                # El suelo las tapa
+                ([("muro", cream, 2, -2, 0), ("guardapolvo", red, 2, -2, 0)], 1, [])):
+            with self.subTest(walls=walls, scale=scale):
+                self.light = Model(2, (-5, -2, -4))
+                self.light.gltf["nodes"][0].update(scale=[1, 1, scale], translation=[0.4, 0, 0])
+                for values in walls:
+                    self.light.add_wall(*values)
+                results = self.check()
+                self.expect(results=results)
+                self.expect(*warnings, kind="AVISO", results=results)
+
+    def test_broken_positions(self):
+        self.light.add_wall("muro", (1, 1, 1), float("inf"))
+        self.expect("tiene vértices sin una posición válida")
 
     def test_height(self):
         self.manifest["height_m"] = 10.4
@@ -197,17 +246,23 @@ class LandmarkTest(unittest.TestCase):
                 self.expect(*warnings, kind="AVISO", results=results)
 
     def test_transforms(self):
-        # Enteros normalizados con la altura en z, que un giro de 90 grados deja en y
+        # Enteros normalizados con la altura en z, que un giro de 90 grados deja en y. Una pared en dos colores
         self.detailed = Model(200, (-5, 0, -2), (5, 10, 6))
+        left, right, height = -32767, 32767, 32767
+        corners = (left, 0), (left, height), (right, height), (left, 0), (right, height), (right, 0)
+        data = struct.pack("<18h", *(value for x, z in corners for value in (x, 10922, z)))
         self.light.position.update(componentType=5122, normalized=True, min=[-32767, -32767, 0],
-                                   max=[32767, 10922, 32767], bufferView=self.light.add(bytes(36)))
+                                   max=[32767, 10922, 32767], bufferView=self.light.add(data))
+        self.light.gltf["meshes"][0]["primitives"].append({**self.light.primitive, "material": 1})
+        self.light.gltf["materials"].append({"name": "rojo", "pbrMetallicRoughness": {"baseColorFactor": [1, 0, 0, 1]}})
         half = 0.5 ** 0.5
         self.light.gltf["nodes"] = [
             {"children": [1], "matrix": [1, 0, 0, 0, 0, 2, 0, 0, 0, 0, 1, 0, 0, 6, 0, 1]},
             {"mesh": 0, "scale": [5, 6, 5], "rotation": [-half, 0, 0, half], "translation": [0, -3, 0]}]
         results = self.check()
         self.expect(results=results)
-        self.expect(kind="AVISO", results=results)
+        self.expect("z = -2.0. Ahí hay dos superficies en el mismo plano, con los materiales rojo y sin nombre",
+                    kind="AVISO", results=results)
 
     def test_report(self):
         self.light.primitive["mode"] = 5
@@ -245,8 +300,9 @@ class LandmarkTest(unittest.TestCase):
                 ("accessors/2/type", "VEC9", "accessors/2/type"),
                 ("bufferViews/2/byteLength", 10 ** 9, "le faltan datos"), ("buffers", [], "usa partes que no existen"),
                 ("buffers/0/byteLength", 10 ** 9, "le faltan datos"), ("buffers/1", {}, "falta byteLength"),
-                ("bufferViews/2", {"buffer": 5, "byteLength": 24, "extensions": {
-                    "EXT_meshopt_compression": {"buffer": 0, "byteLength": 9}}}, "le faltan datos"),
+                ("bufferViews/2", {"buffer": 5, "byteLength": 24, "extensions": {"EXT_meshopt_compression": {
+                    "buffer": 0, "byteLength": 9, "byteStride": 4, "count": 6, "mode": "ATTRIBUTES"}}},
+                 "le faltan datos"),
                 ("bufferViews/2/buffer", 1, "le faltan datos"), ("bufferViews/2/buffer", 5, "le faltan datos")):
             with self.subTest(path):
                 self.light = Model(2)
