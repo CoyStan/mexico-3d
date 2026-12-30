@@ -10,6 +10,16 @@
 4. Si quieres portada, agrega `web/src/covers/<id>.webp` de 1200 x 490 px y menos de 150 KB. El portal la toma por el nombre.
 5. Abre un PR contra `main` con tu archivo. La integración continua comprobará el registro y compilará el portal. Revisaremos enlaces y créditos antes de integrar la ficha.
 
+## Comprueba cómo corre en un celular
+
+Antes de registrar tu ciudad, revisa su dirección pública con Node 22 y Chrome, Chromium o Edge instalados:
+
+```sh
+node scripts/check_city.mjs https://ejemplo.github.io/mi-ciudad/
+```
+
+En menos de un minuto la abre en un celular simulado y compara con su límite lo que descarga hasta que la red se queda quieta, la resolución, las llamadas de dibujo por cuadro y lo que dibuja sin que nadie la toque. Un ✓ cumple el límite, un ✗ lo rebasa y un ? no se pudo medir, por ejemplo porque la ciudad espera un clic. Debajo verás pistas con su solución y los archivos que más pesan. Con `--json` entrega lo mismo para tu agente. El código de salida es 0 si todo cumple, 1 si algo rebasa su límite y 2 si algo quedó sin medir.
+
 ## Qué incluir
 
 - `name` con ciudad y título, `state` con entidad federativa, `kind` entre `atlas`, `game` y `viewer`, y `status` entre `live` y `beta`. Ambos estados requieren una demo accesible.
