@@ -2,6 +2,8 @@
 
 ¿Ya tienes una demo pública? Nos encantaría verla, aunque apenas cubra un barrio. Si buscas colaborar, abre una [propuesta de ciudad](https://github.com/CoyStan/mexico-3d/issues/new?template=nueva-ciudad.yml) y cuéntanos qué hace falta.
 
+¿Prefieres ayudar en una ciudad que ya existe? Si publica `manzanas.json`, ahí están las manzanas que esperan más detalle. Elige una, sigue el [final de la guía](GUIA_CREAR_CIUDAD.md#opcional-más-detalle-manzana-por-manzana) y abre el PR en el repositorio de esa ciudad.
+
 ## Envía tu ficha
 
 1. Haz un [fork](https://github.com/CoyStan/mexico-3d/fork). En GitHub también puedes crear un archivo nuevo y pegar el contenido de [la plantilla](cities/_template.example.json).
