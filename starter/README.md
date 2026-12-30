@@ -61,17 +61,38 @@ Para MapLibre, convierte la elevación a teselas Terrain RGB o Terrarium con un 
 
 ## 5. Conecta el visor y comparte
 
-Aloja los PMTiles en un servidor con soporte para solicitudes HTTP por rango y CORS. Sigue la [integración de PMTiles con MapLibre](https://docs.protomaps.com/pmtiles/maplibre). Con `maplibregl`, `pmtiles` y el mapa inicializado, registra el protocolo una vez. Dentro del evento de carga agrega la fuente y el estilo.
+Aloja los PMTiles en un servidor con soporte para solicitudes HTTP por rango y CORS. Sigue la [integración de PMTiles con MapLibre](https://docs.protomaps.com/pmtiles/maplibre). Con `maplibregl` y `pmtiles` en la página, registra el protocolo una vez y crea el mapa. Dentro del evento de carga agrega la fuente y el estilo.
 
 ```js
+// Chrome pide en fila los rangos de una misma dirección. Con una por rango los pide a la vez.
+class RangeSource extends pmtiles.FetchSource {
+  constructor(base) { super(base); this.base = base }
+  getKey() { return this.base }
+  getBytes(offset, length, ...rest) {
+    this.url = `${this.base}?r=${offset}-${length}`
+    return super.getBytes(offset, length, ...rest)
+  }
+}
 const protocol = new pmtiles.Protocol()
 maplibregl.addProtocol('pmtiles', protocol.tile)
+function tilesUrl(file) {
+  const url = new URL(file, location.href).href
+  protocol.add(new pmtiles.PMTiles(new RangeSource(url)))
+  return 'pmtiles://' + url
+}
+
+const map = new maplibregl.Map({
+  container: 'map', center: [-99.908, 16.849], zoom: 15, pitch: 50,
+  // Con 3 píxeles por punto, un celular dibuja más del doble y apenas se nota.
+  pixelRatio: Math.min(devicePixelRatio, 2),
+  style: {version: 8, sources: {}, layers: []}
+})
 map.on('load', () => {
-  const url = new URL('./acapulco.pmtiles', location.href)
-  map.addSource('edificios', {type: 'vector', url: 'pmtiles://' + url.href})
+  map.addSource('edificios', {type: 'vector', url: tilesUrl('./acapulco.pmtiles')})
   map.addLayer({
     id: 'volumen', type: 'fill-extrusion', source: 'edificios',
-    'source-layer': 'buildings',
+    // Más lejos, una casa mide unos 2 píxeles y caben demasiadas en pantalla.
+    'source-layer': 'buildings', minzoom: 14,
     paint: {
       'fill-extrusion-color': '#d9c6a9',
       'fill-extrusion-height': ['coalesce', ['get', 'height'],
@@ -81,6 +102,6 @@ map.on('load', () => {
 })
 ```
 
-Usa el centro de `config.json`, zoom 15 e inclinación de 50 grados para inspeccionar el resultado. Publica el visor con créditos visibles, comprueba los enlaces y completa la ficha con cifras verificables. Copia únicamente la ficha al [registro](../cities/) y sigue la [guía de contribución](../CONTRIBUTING.md).
+Usa el centro de `config.json` para inspeccionar el resultado. Llama a `tilesUrl` una vez por archivo, también con las calles. Si tu alojamiento usa una CDN, pídele que ignore el parámetro `r` al guardar copias. Publica el visor con créditos visibles, comprueba los enlaces y completa la ficha con cifras verificables. Copia únicamente la ficha al [registro](../cities/) y sigue la [guía de contribución](../CONTRIBUTING.md).
 
 **English:** Generate a local working folder, build Overture building tiles, add OSM streets and national or global elevation, then publish your viewer and contribute its metadata.
