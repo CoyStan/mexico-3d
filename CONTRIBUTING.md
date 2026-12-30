@@ -12,7 +12,7 @@
 
 ## Comprueba cómo corre en un celular
 
-Antes de registrar tu ciudad, revisa su dirección pública con Node 22 y Chrome, Chromium o Edge instalados:
+Este paso es opcional y no hace falta cumplir los límites para registrar tu ciudad. Si quieres saber cómo va, revisa su dirección pública con Node 22 y Chrome, Chromium o Edge instalados:
 
 ```sh
 node scripts/check_city.mjs https://ejemplo.github.io/mi-ciudad/
