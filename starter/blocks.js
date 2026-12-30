@@ -15,7 +15,7 @@ const MOST = 16
 const DOWNLOADS = 2
 // Una descarga que falla se intenta otra vez a los 4 y a los 15 segundos.
 const RETRIES = [4000, 15000]
-// Con relieve, los muros siguen 10 m bajo el suelo, como las cajas de MapLibre. Así ninguna esquina queda en el aire.
+// Con relieve, cada muro sigue 10 m bajo el suelo, como las cajas de MapLibre. Así ninguna esquina queda en el aire.
 const BURIED = 10
 // Una sola caja no se puede volver transparente. La que cede su lugar sube 1,000 km, detrás de la cámara.
 const AWAY = 1e6
@@ -35,6 +35,40 @@ function mercator([lng, lat]) {
 /** Mueve una coordenada `x` metros al este y `z` metros al sur. */
 function offset([lng, lat], [x, z]) {
   return [lng + x * 360 / (EARTH * Math.cos(lat * RADIANS)), lat - z * 360 / EARTH]
+}
+
+/**
+ * Hace la franja que sigue bajo el suelo, a partir de los lados de cada muro que se apoyan en él.
+ * Bajar las esquinas del muro no sirve: sus triángulos se tuercen y tapan las puertas.
+ */
+function hangStrip(THREE, { index, attributes }) {
+  const { position } = attributes
+  const corner = i => index ? index.getX(i) : i
+  const low = i => position.getY(i) < 0.01
+  const edges = []
+  for (let i = 0; i < (index ?? position).count; i += 3) {
+    const [a, b, c] = [corner(i), corner(i + 1), corner(i + 2)]
+    if (low(a) + low(b) + low(c) === 2) edges.push(...!low(a) ? [b, c] : !low(b) ? [c, a] : [a, b])
+  }
+  if (!edges.length) return
+  const strip = new THREE.BufferGeometry()
+  for (const [name, source] of Object.entries(attributes)) {
+    const copy = new THREE.BufferAttribute(new Float32Array(edges.length * 2 * source.itemSize), source.itemSize)
+    edges.forEach((from, i) => {
+      for (let part = 0; part < source.itemSize; part++) {
+        const value = source.getComponent(from, part)
+        copy.setComponent(i, part, value)
+        copy.setComponent(i + edges.length, part, name === 'position' && part === 1 ? value - BURIED : value)
+      }
+    })
+    strip.setAttribute(name, copy)
+  }
+  const faces = []
+  for (let top = 0; top < edges.length; top += 2) {
+    const bottom = top + edges.length
+    faces.push(top + 1, top, bottom, top + 1, bottom, bottom + 1)
+  }
+  return strip.setIndex(faces)
 }
 
 /**
@@ -91,24 +125,28 @@ async function createStage(map, origin, current) {
     /** Lee un modelo y pasa sus vértices a metros, para poder subir o bajar cada edificio. */
     async read(data) {
       const { scene: root } = await loader.parseAsync(data, '')
-      const parts = []
+      const meshes = []
       let anchors = []
       root.updateMatrixWorld(true)
       root.traverse(mesh => {
         anchors = mesh.userData.anchors ?? anchors
         if (!mesh.isMesh) return
-        const { position: packed, _feature_id_0: building } = mesh.geometry.attributes
+        const packed = mesh.geometry.attributes.position
         const position = new THREE.BufferAttribute(new Float32Array(packed.count * 3), 3)
         for (let i = 0; i < packed.count; i++) position.setXYZ(i, packed.getX(i), packed.getY(i), packed.getZ(i))
         mesh.geometry.setAttribute('position', position).applyMatrix4(mesh.matrixWorld)
-        const heights = Float32Array.from({ length: position.count }, (_, i) => position.getY(i))
-        parts.push({ mesh, position, heights, building })
+        meshes.push({ mesh, strip: false })
+        const strip = hangStrip(THREE, mesh.geometry)
+        if (strip) meshes.push({ mesh: new THREE.Mesh(strip, mesh.material), strip: true })
       })
       const flat = new THREE.Group()
-      for (const { mesh } of parts) {
+      const parts = meshes.map(({ mesh, strip }) => {
+        const { position, _feature_id_0: building } = mesh.geometry.attributes
+        const heights = Float32Array.from({ length: position.count }, (_, i) => position.getY(i))
         mesh.matrix.identity().decompose(mesh.position, mesh.quaternion, mesh.scale)
         flat.add(mesh)
-      }
+        return { mesh, strip, position, heights, building }
+      })
       return { root: flat, parts, anchors }
     },
     /** Prepara los shaders dentro de un cuadro del mapa, para que no se trabe al mostrar el modelo. */
@@ -125,17 +163,18 @@ async function createStage(map, origin, current) {
       const ground = point => map.queryTerrainElevation(point) ?? 0
       const middle = ground(centro)
       const lift = model.anchors.map(anchor => ground(offset(centro, anchor)) - middle)
-      const buried = map.getTerrain() ? BURIED : 0
-      const settled = [buried, middle, ...lift].map(height => height.toFixed(1)).join()
+      const relief = Boolean(map.getTerrain())
+      const settled = [relief, ...[middle, ...lift].map(height => height.toFixed(1))].join()
       if (settled === model.settled) return
       model.settled = settled
       const at = mercator(centro)
       model.root.position.set(at.x - from.x, middle * at.meter, at.y - from.y).divideScalar(from.meter)
       model.root.scale.setScalar(at.meter / from.meter)
-      for (const { mesh, position, heights, building } of model.parts) {
+      for (const { mesh, strip, position, heights, building } of model.parts) {
+        // Un mapa plano no tapa nada bajo el suelo, así que ahí la franja no se dibuja.
+        mesh.visible = relief || !strip
         for (let i = 0; i < position.count; i++) {
-          const own = building ? lift[building.getX(i)] ?? 0 : 0
-          position.setY(i, heights[i] + own - (heights[i] < 0.01 ? buried : 0))
+          position.setY(i, heights[i] + (building ? lift[building.getX(i)] ?? 0 : 0))
         }
         position.needsUpdate = true
         mesh.geometry.computeBoundingSphere()
