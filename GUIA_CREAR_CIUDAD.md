@@ -18,7 +18,7 @@ Si quieres construir una ciudad entera (edificios, relieve, transporte y decenas
 
 #### Stack geoespacial y 3D (100% open source)
 - **Datos y procesamiento:** Python 3.11+, DuckDB / `overturemaps` CLI, GDAL / `rasterio` (para modelos de elevación), `tippecanoe` y `pmtiles` (para generar teselas vectoriales ligeras sin backend).
-- **Modelado y compresión 3D:** Blender 4+ / 5+ (scripts en Python para generar monumentos y renders opcionales), `gltfpack` / `meshoptimizer` (para comprimir modelos `.glb` por debajo de 300 KB para web).
+- **Modelado y compresión 3D:** Blender 4+ / 5+ (scripts en Python para generar monumentos y renders opcionales), `gltf-transform` (para comprimir modelos `.glb` con Meshopt por debajo de 300 KB para web). `gltfpack` también comprime, pero elimina el atributo `_PANEL` que pide el estándar de monumentos.
 - **Visor web / juego:** Node.js 22+, Vite + TypeScript + **MapLibre GL JS** + **Three.js** (para mapas urbanos interactivos), o **WebGPU / WGSL** puro (para experiencias de vuelo o videojuegos en navegador).
 - **Publicación gratuita:** GitHub Pages o Cloudflare (archivos estáticos + soporte de HTTP Range para `.pmtiles`).
 
@@ -85,7 +85,7 @@ Building a full 3D city (millions of footprints, elevation, transit layers, and 
 
 #### Open-source geospatial and 3D stack
 - **Geospatial data:** Python 3.11+, DuckDB / `overturemaps` CLI, GDAL / `rasterio`, `tippecanoe`, and `pmtiles` for serverless static vector tiles.
-- **3D modeling and compression:** Blender 4+ / 5+ (scripted geometry and optional renders), `gltfpack` / `meshoptimizer` to keep web `.glb` landmarks under 300 KB.
+- **3D modeling and compression:** Blender 4+ / 5+ (scripted geometry and optional renders), `gltf-transform` to compress web `.glb` landmarks with Meshopt and keep them under 300 KB. `gltfpack` compresses too, but it drops the `_PANEL` attribute the landmark standard asks for.
 - **Web 3D viewer / game:** Node.js 22+, Vite + TypeScript + **MapLibre GL JS** + **Three.js** for interactive urban maps, or pure **WebGPU / WGSL** for flight games.
 - **Free static hosting:** GitHub Pages or Cloudflare (static hosting with HTTP Range support for `.pmtiles`).
 
