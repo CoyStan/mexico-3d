@@ -156,7 +156,8 @@ function dispose({ root }) {
 }
 
 async function download(url) {
-  const response = await fetch(url)
+  // Sin señal, una descarga puede quedarse colgada y ocupar su lugar para siempre.
+  const response = await fetch(url, { signal: AbortSignal.timeout?.(30000) })
   if (!response.ok) throw new Error(`${url} respondió ${response.status}`)
   return response.arrayBuffer()
 }
@@ -164,7 +165,8 @@ async function download(url) {
 export async function addBlocks(map, layer, { list = './manzanas.json', folder = './manzanas/' } = {}) {
   const blocks = Object.entries(await (await fetch(list)).json())
     .filter(([, { nivel }]) => nivel > 1)
-    .map(([key, { centro }]) => ({ key, centro, failures: 0, wait: 0 }))
+    // Las teselas traen la clave en mayúsculas, como el INEGI.
+    .map(([key, { centro }]) => ({ key, id: key.toUpperCase(), centro, failures: 0, wait: 0 }))
   // Con una tarjeta gráfica lenta se quedan las cajas.
   if (!blocks.length || slowDevice(map.getCanvas())) return
   const { source, sourceLayer } = map.getLayer(layer)
@@ -188,7 +190,7 @@ export async function addBlocks(map, layer, { list = './manzanas.json', folder =
     block.shown = modelo
     if (modelo) ready.models.add(block.model.root)
     else ready.models.remove(block.model.root)
-    map.setFeatureState({ source, sourceLayer, id: block.key }, { modelo })
+    map.setFeatureState({ source, sourceLayer, id: block.id }, { modelo })
     map.triggerRepaint()
   }
   function openStage(origin) {
@@ -202,8 +204,8 @@ export async function addBlocks(map, layer, { list = './manzanas.json', folder =
     const current = stage ??= openStage(block.centro)
     const [loaded, data] = await Promise.all([current, download(`${folder}${block.key}/${file}`)])
     const model = await loaded.read(data)
-    await loaded.prepare(model)
     // Mientras llegaba, alguien pudo alejarse, o el celular quitarle los gráficos a la página.
+    if (stage === current) await loaded.prepare(model)
     if (stage !== current || !block.near) return dispose(model)
     ready = loaded
     block.model = model
@@ -284,7 +286,7 @@ export async function addBlocks(map, layer, { list = './manzanas.json', folder =
   map.on('webglcontextrestored', () => map.once('idle', () => {
     lost = false
     if (map.getLayer('manzanas')) map.removeLayer('manzanas')
-    for (const { key } of blocks) map.setFeatureState({ source, sourceLayer, id: key }, { modelo: false })
+    for (const { id } of blocks) map.setFeatureState({ source, sourceLayer, id }, { modelo: false })
     // MapLibre 6.23.1 deja manchas blancas en el suelo con relieve. Se quitan al ponerlo de nuevo.
     const relief = map.getTerrain()
     if (relief) map.setTerrain(null).setTerrain(relief)
