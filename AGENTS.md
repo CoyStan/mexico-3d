@@ -14,7 +14,7 @@ Quick operating instructions for coding agents working with `CoyStan/mexico-3d` 
 - `cities/_template.json`: Copy this to register a new city project.
 
 ## Building a city viewer
-- Meet the phone limits in section 3 of `GUIA_CREAR_CIUDAD.md` (download, resolution, draw calls, idle drawing). Measure them on the built site and report the numbers. Never claim a limit is met without measuring it.
+- Aim for the phone limits in section 3 of `GUIA_CREAR_CIUDAD.md` on the opening view (download, resolution, draw calls, idle drawing). They are a goal, not a requirement: list what is left as a to-do. Never claim a limit is met without measuring it on the built site.
 
 ## Adding a city via PR
 1. Copy `cities/_template.json` to `cities/<slug>.json`.

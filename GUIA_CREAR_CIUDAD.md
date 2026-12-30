@@ -38,7 +38,7 @@ Si quieres construir una ciudad entera (edificios, relieve, transporte y decenas
 
 ### 3. Que corra fluido en un celular
 
-Mucha gente abrirá tu ciudad desde un celular. Antes de agregar más detalle, comprueba que la vista inicial cumpla estos límites:
+Mucha gente abrirá tu ciudad desde un celular. Toma estos límites como una meta para la vista inicial. No hace falta cumplirlos para registrar tu ciudad y no le ponen tope a su detalle, que puede cargarse al acercarse:
 
 | En un celular | Límite | Cómo medirlo |
 | --- | --- | --- |
@@ -64,7 +64,7 @@ Puedes clonar este repositorio, abrir **T3 Code** y pegar algo como esto:
 Lee AGENTS.md, GUIA_CREAR_CIUDAD.md, starter/README.md y spec/LANDMARK_SPEC.md.
 Quiero construir un mapa 3D abierto de <TU CIUDAD>, <TU ESTADO>.
 1. Genera la configuración inicial con starter/ para el bounding box de mi ciudad usando datos abiertos (Overture Maps, OpenStreetMap e INEGI CEM 3.0 / Copernicus GLO-30).
-2. Arma un visor web con MapLibre GL JS + Three.js que cumpla en celular los límites de la sección 3 de GUIA_CREAR_CIUDAD.md. Mídelos en el sitio compilado y dame las cifras antes de agregar más detalle.
+2. Arma un visor web con MapLibre GL JS + Three.js. En la vista inicial en celular, toma como meta los límites de la sección 3 de GUIA_CREAR_CIUDAD.md. Mídelos en el sitio compilado y dime cuáles cumple y cuáles quedan pendientes.
 3. Modela los primeros 5 monumentos icónicos siguiendo spec/LANDMARK_SPEC.md.
 4. Cuando esté publicado, prepara la ficha cities/<tu-ciudad>.json y valida con python3 scripts/validate_registry.py.
 ```
@@ -98,7 +98,7 @@ Building a full 3D city (millions of footprints, elevation, transit layers, and 
 
 ### 3. Keep it smooth on a phone
 
-Many people will open your city on a phone. Before you add more detail, check that the opening view meets these limits:
+Many people will open your city on a phone. Treat these limits as a goal for the opening view. You don't have to meet them to register your city, and they don't cap its detail, which can load as people get closer:
 
 | On a phone | Limit | How to measure it |
 | --- | --- | --- |
@@ -124,7 +124,7 @@ Clone this repo, open **T3 Code**, and hand this to your agent:
 Read AGENTS.md, GUIA_CREAR_CIUDAD.md, starter/README.md, and spec/LANDMARK_SPEC.md.
 Help me build an open 3D city map for <YOUR CITY>, <YOUR STATE>.
 1. Bootstrap open data for the city bounding box using starter/ (Overture Maps, OpenStreetMap, INEGI CEM 3.0 / Copernicus GLO-30).
-2. Create a static web viewer using MapLibre GL JS + Three.js that meets the phone limits in section 3 of GUIA_CREAR_CIUDAD.md. Measure them on the built site and give me the numbers before adding more detail.
+2. Create a static web viewer using MapLibre GL JS + Three.js. For the opening view on a phone, aim for the limits in section 3 of GUIA_CREAR_CIUDAD.md. Measure them on the built site and tell me which ones it meets and which are left to do.
 3. Build the first 5 iconic local landmarks following spec/LANDMARK_SPEC.md.
 4. Once deployed, create cities/<your-city>.json and verify it passes python3 scripts/validate_registry.py.
 ```
