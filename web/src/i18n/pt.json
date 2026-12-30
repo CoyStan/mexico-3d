@@ -18,6 +18,9 @@
   "map": {
     "aria": "Mapa interativo do México",
     "reset": "Voltar à vista nacional",
+    "zoomIn": "Aproximar",
+    "zoomOut": "Afastar",
+    "close": "Fechar",
     "viewProjects": "Ver projetos: ",
     "gulf": "Golfo do México",
     "pacific": "Oceano Pacífico"

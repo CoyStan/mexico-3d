@@ -9,6 +9,7 @@ import {
   onLocaleChange,
   setLocale,
 } from './i18n'
+import { renderMap } from './map'
 
 export interface City {
   id: string
@@ -146,23 +147,4 @@ function applyChrome() {
 applyChrome()
 onLocaleChange(applyChrome)
 
-const container = document.querySelector<HTMLElement>('#map')!
-try {
-  const { renderMap } = await import('./map')
-  mapHandle = renderMap(container, cities)
-} catch (error) {
-  console.warn('Mapa interactivo no disponible:', error)
-  const renderFallback = () => {
-    container.replaceChildren()
-    container.className = 'fallback'
-    document.querySelector('#reset')?.remove()
-    for (const city of cities) {
-      const link = document.createElement('a')
-      link.href = '#proyecto-' + city.id
-      link.textContent = cityText(city).name
-      container.append(link)
-    }
-  }
-  renderFallback()
-  onLocaleChange(renderFallback)
-}
+mapHandle = renderMap(document.querySelector<HTMLElement>('#map')!, cities)

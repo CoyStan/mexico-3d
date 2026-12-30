@@ -18,6 +18,9 @@
   "map": {
     "aria": "Mapa interactivo tlen México",
     "reset": "Ximokuepa ipan nopa tlachialistli tlen tlali",
+    "zoomIn": "Xikita nechka",
+    "zoomOut": "Xikita uejka",
+    "close": "Xijtsakua",
     "viewProjects": "Xikita nopa tekitl: ",
     "gulf": "Golfo de México",
     "pacific": "Océano Pacífico"

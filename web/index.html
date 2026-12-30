@@ -6,7 +6,6 @@
     <meta name="description" content="Explora mapas, juegos y visores 3D de México. Comparte tu ciudad con la comunidad y descubre datos abiertos para construirla.">
     <title>México 3D · Atlas abierto y comunitario</title>
     <link rel="icon" href="./marca.svg">
-    <link rel="preload" href="./mexico.webp" as="fetch" crossorigin>
     <script type="module" src="./src/main.ts"></script>
   </head>
   <body>
@@ -32,7 +31,18 @@
     <main>
       <h1><span data-i18n="hero.lead">Atlas abierto de ciudades mexicanas</span> <em data-i18n="hero.accent">en 3D</em></h1>
       <section id="mapa" aria-label="Mapa interactivo de México">
-        <div id="map"></div>
+        <div id="map">
+          <picture>
+            <source media="(max-width: 760px)" srcset="./mexico-angosto.webp">
+            <img src="./mexico-ancho.webp" alt="" fetchpriority="high" style="width: %OPENING_WIDTH%">
+          </picture>
+        </div>
+        <div class="zoom">
+          <button title="Acercar" aria-label="Acercar"><svg viewBox="0 0 29 29" aria-hidden="true"><path d="M10 14.5h9M14.5 10v9"/></svg></button>
+          <button title="Alejar" aria-label="Alejar" disabled><svg viewBox="0 0 29 29" aria-hidden="true"><path d="M10 14.5h9"/></svg></button>
+        </div>
+        <div class="scale"></div>
+        <div class="projects" hidden><div></div><button aria-label="Cerrar">×</button></div>
         <button id="reset" title="Volver a la vista nacional" aria-label="Volver a la vista nacional">
           <span>N</span>
           <svg width="48" height="48" viewBox="-24 -24 48 48" aria-hidden="true">
