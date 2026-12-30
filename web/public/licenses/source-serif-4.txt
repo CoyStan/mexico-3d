@@ -1,4 +1,7 @@
+© 2014 - 2021 Adobe Systems Incorporated (http://www.adobe.com/), with Reserved Font Name 'Source'.
 Google Inc.
+
+The portal uses a modified version with fewer weights and characters, named Mexico 3D Serif.
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

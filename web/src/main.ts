@@ -87,10 +87,8 @@ function renderCards() {
       tag.textContent = source
       get('.tags').append(tag)
     }
-    const openLink = link('.open')
-    openLink.href = city.live_url
-    const openIcon = openLink.querySelector('svg')!
-    openLink.replaceChildren(openIcon, document.createTextNode(dict.projects.open3d))
+    link('.open').href = city.live_url
+    get('.open span').textContent = dict.projects.open3d
 
     const codeLink = link('.code')
     codeLink.href = city.repo_url ?? 'https://github.com/CoyStan/mexico-3d/blob/main/cities/' + city.id + '.json'

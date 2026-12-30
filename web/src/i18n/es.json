@@ -30,7 +30,7 @@
       "viewer": "Visor"
     },
     "beta": "Beta",
-    "open3d": "Abrir en 3D ↗",
+    "open3d": "Abrir en 3D",
     "codeGithub": "Código en GitHub",
     "codeSource": "Código fuente",
     "cardGithub": "Ficha en GitHub"
@@ -39,8 +39,8 @@
     "heading": "¿Tu ciudad falta aquí?",
     "body": "Buscamos proyectos de Tijuana, Acapulco, Oaxaca, Mérida, Puebla y muchas ciudades más.",
     "cta": "+ Agregar mi ciudad (PR en GitHub)",
-    "starter": "Starter nacional de datos abiertos ↗",
-    "landmarks": "Estándar de monumentos 3D ↗"
+    "starter": "Starter nacional de datos abiertos",
+    "landmarks": "Estándar de monumentos 3D"
   },
   "cities": {
     "aguascalientes-3d": {
