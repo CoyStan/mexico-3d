@@ -49,13 +49,19 @@ class Model:
         self.gltf["buffers"][0]["byteLength"] = len(self.binary)
         return len(self.gltf["bufferViews"]) - 1
 
-    def add_wall(self, name, color, z, low=0, high=10):
-        """Una pared que mira hacia +z, con su propio material."""
-        corners = (-5, low, z), (5, low, z), (5, high, z), (-5, high, z)
-        view = self.add(struct.pack("<18f", *(value for i in (0, 1, 2, 0, 2, 3) for value in corners[i])))
+    def add_wall(self, name, color, z, low=0, high=10, side=5, tints=None):
+        """Una pared que mira hacia +z, con su propio material. tints pinta sus vértices de abajo y de arriba."""
+        order = 0, 1, 2, 0, 2, 3
+        corners = (-side, low, z), (side, low, z), (side, high, z), (-side, high, z)
+        view = self.add(struct.pack("<18f", *(value for i in order for value in corners[i])))
         self.gltf["accessors"].append({**self.position, "bufferView": view})
         self.gltf["materials"].append({"name": name, "pbrMetallicRoughness": {"baseColorFactor": [*color, 1]}})
         attributes = {**self.primitive["attributes"], "POSITION": len(self.gltf["accessors"]) - 1}
+        if tints:
+            view = self.add(bytes(value for i in order for value in (*tints[i > 1], 255)))
+            self.gltf["accessors"].append(
+                {"bufferView": view, "componentType": 5121, "normalized": True, "count": 6, "type": "VEC4"})
+            attributes["COLOR_0"] = len(self.gltf["accessors"]) - 1
         self.gltf["meshes"][0]["primitives"].append(
             {"attributes": attributes, "material": len(self.gltf["materials"]) - 1})
 
@@ -173,8 +179,10 @@ class LandmarkTest(unittest.TestCase):
                 self.expect(text, kind=kind, results=results)
 
     def test_flicker(self):
-        cream, red = (1, 0.9, 0.7), (0.6, 0.1, 0.1)
+        cream, red, white = (1, 0.9, 0.7), (0.6, 0.1, 0.1), (1, 1, 1)
         wall, base = ("muro", cream, 2), ("guardapolvo", red, 2, 0, 2)
+        hidden = [("muro", cream, 2, 1, 9, 4), ("guardapolvo", red, 2, 1, 2, 4), ("muro", cream, 2.1)]
+        shaded = "casa", white, 2, 0, 10, 5, ((51, 51, 51), (255, 255, 255))
         for walls, scale, warnings in (
                 ([wall, base], 1, [
                     "el 20.0 % de lo que se ve parpadea al mover el mapa, sobre todo en x = 0.4, y = 1.1, z = 2.0. Ahí "
@@ -182,8 +190,13 @@ class LandmarkTest(unittest.TestCase):
                 # Casi del mismo color, o separadas 2 cm
                 ([wall, ("guardapolvo", (1, 0.91, 0.72), 2, 0, 2)], 1, []),
                 ([wall, ("guardapolvo", red, 2.02, 0, 2)], 1, []),
+                # Una franja más angosta que una celda
+                ([wall, ("moldura", red, 2, 1, 1.05)], 1, ["con los materiales moldura y muro."]),
+                # Un solo material y el color en los vértices. Con la misma sombra encima no se nota
+                ([shaded, ("casa", white, 2, 0, 2, 5, ((200, 40, 40),) * 2)], 1, ["de color #929292 y #e56e6e."]),
+                ([shaded, ("casa", white, 2, 0, 2, 5, ((51, 51, 51), (92, 92, 92)))], 1, []),
                 # Otra pared las tapa, también cuando la escala refleja el modelo
-                ([wall, base, ("muro", cream, 2.1)], 1, []), ([wall, base, ("muro", cream, 2.1)], -1, []),
+                (hidden, 1, []), (hidden, -1, []),
                 # El suelo las tapa
                 ([("muro", cream, 2, -2, 0), ("guardapolvo", red, 2, -2, 0)], 1, [])):
             with self.subTest(walls=walls, scale=scale):

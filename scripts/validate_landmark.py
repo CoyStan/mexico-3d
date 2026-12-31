@@ -24,7 +24,6 @@ METERS = 0.5  # diferencia que se acepta en altura, anclaje y huella
 HEIGHT_SHARE = 0.01  # o 1 % de la altura
 SIDE_SHARE = 0.05  # o 5 % del lado de la huella
 FLICKER_SHARE = 0.0005  # parte de lo visible que puede parpadear sin aviso
-COLOR = 0.04  # diferencia de color que se alcanza a ver
 
 # Los archivos vienen de otras personas: estos topes evitan agotar la memoria
 MAX_FILE = 50_000_000
@@ -226,6 +225,13 @@ def read_values(gltf, binary, accessor, done):
     return struct.iter_unpack(f"{layout}{space}x", bytes(data[start:end]) + bytes(space))
 
 
+def read_numbers(gltf, binary, accessor, done):
+    # Lo mismo, con los enteros normalizados ya convertidos en fracciones
+    values = read_values(gltf, binary, accessor, done)
+    unit = COMPONENTS[accessor["componentType"]][1] if accessor.get("normalized") else 1
+    return values and ([value / unit for value in row] for row in values)
+
+
 def local_matrix(node):
     # Por columnas, como en glTF
     if "matrix" in node:
@@ -312,43 +318,46 @@ def scene_meshes(gltf):
 
 
 def read_materials(gltf):
-    # Dos materiales cuentan como uno si su color no se distingue. El último es el que usa glTF si falta
-    materials, colors = [], []
+    # El último es el que usa glTF cuando falta el material
+    materials = []
     for material in [*gltf.get("materials", []), {}]:
         surface = material.get("pbrMetallicRoughness", {})
-        color = (surface.get("baseColorTexture", {}).get("index", -1), *material.get("emissiveFactor", (0, 0, 0)),
-                 *surface.get("baseColorFactor", (1, 1, 1))[:3])
-        colors.append(color)
-        same = next(i for i, other in enumerate(colors) if all(abs(a - b) < COLOR for a, b in zip(color, other)))
-        materials.append(SimpleNamespace(name=material.get("name", "sin nombre")[:40], color=same,
-                                         both_sides=material.get("doubleSided", False)))
+        materials.append(SimpleNamespace(
+            name=material.get("name", "sin nombre")[:40], both_sides=material.get("doubleSided", False),
+            look=(surface.get("baseColorTexture", {}).get("index", -1), *material.get("emissiveFactor", (0, 0, 0))),
+            color=surface.get("baseColorFactor", (1, 1, 1))[:3]))
     return materials
 
 
-def read_surface(gltf, binary, done):
-    # Los triángulos de toda la escena, ya en su lugar. None si hay partes que no se leen aquí
-    points, triangles = [], []
+def read_surface(gltf, binary, materials, done):
+    # Los triángulos de toda la escena, ya en su lugar, y el color de cada vértice. None si hay partes que no
+    # se leen aquí
+    points, triangles, colors, accessors = [], [], [], gltf["accessors"]
     for index, matrix in scene_meshes(gltf):
         a, b, c, _, d, e, f, _, g, h, i, _, x, y, z, _ = matrix
         # Una matriz que refleja voltea sus caras
         mirrored = a * (e * i - f * h) - d * (b * i - c * h) + g * (b * f - c * e) < 0
         for primitive in gltf["meshes"][index]["primitives"]:
-            position = gltf["accessors"][primitive["attributes"]["POSITION"]]
-            corners = read_values(gltf, binary, position, done)
-            order = ([(number,) for number in range(position["count"])] if "indices" not in primitive
-                     else read_values(gltf, binary, gltf["accessors"][primitive["indices"]], done))
-            if (corners is None or order is None or primitive.get("mode", 4) != 4
-                    or max(len(points) + position["count"], len(triangles)) > MAX_POINTS):
+            attributes, count = primitive["attributes"], accessors[primitive["attributes"]["POSITION"]]["count"]
+            corners = read_numbers(gltf, binary, accessors[attributes["POSITION"]], done)
+            order = (read_values(gltf, binary, accessors[primitive["indices"]], done) if "indices" in primitive
+                     else [(number,) for number in range(count)])
+            tints = (read_numbers(gltf, binary, accessors[attributes["COLOR_0"]], done) if "COLOR_0" in attributes
+                     else repeat((1, 1, 1), count))
+            if (None in (corners, order, tints) or primitive.get("mode", 4) != 4
+                    or max(len(points) + count, len(triangles)) > MAX_POINTS):
                 return None
             order = [len(points) + number for number, in order]
             one, two, three = order[::3], order[1::3], order[2::3]
             triangles += zip(one, *((three, two) if mirrored else (two, three)), repeat(primitive.get("material", -1)))
-            unit = COMPONENTS[position["componentType"]][1] if position.get("normalized") else 1
             points += [(a * u + d * v + g * w + x, b * u + e * v + h * w + y, c * u + f * v + i * w + z)
-                       for u, v, w in ((p / unit, q / unit, r / unit) for p, q, r in corners)]
+                       for u, v, w in corners]
+            material = materials[primitive.get("material", -1)]
+            colors += [(*material.look, *(base * value for base, value in zip(material.color, tint)))
+                       for tint in tints]
     if not all(math.isfinite(value) for point in points for value in point):
         raise ValueError("tiene vértices sin una posición válida. Vuelve a exportarlo.")
-    return points, triangles
+    return points, triangles, colors
 
 
 def read_level(path):
@@ -384,9 +393,10 @@ def read_level(path):
         values = read_values(gltf, binary, accessor, done)
         level.unread |= values is None
         level.panels |= {value for value, in values or ()}
-    surface = read_surface(gltf, binary, done)
+    materials = read_materials(gltf)
+    surface = read_surface(gltf, binary, materials, done)
     if surface:
-        level.flicker = find_flicker(*surface, read_materials(gltf))
+        level.flicker = find_flicker(*surface, materials)
     return level
 
 
@@ -468,9 +478,11 @@ def check(folder):
                             "GLB sin comprimir.")
         if level.flicker and level.flicker.share > FLICKER_SHARE:
             place = ", ".join(f"{axis} = {value:.1f}" for axis, value in zip("xyz", level.flicker.place))
+            pair = (f"con los materiales {' y '.join(level.flicker.materials)}" if len(level.flicker.materials) > 1
+                    else f"de color {' y '.join(level.flicker.colors)}")
             yield "AVISO", (f"{name}: el {100 * level.flicker.share:.1f} % de lo que se ve parpadea al mover el mapa, "
-                            f"sobre todo en {place}. Ahí hay dos superficies en el mismo plano, con los materiales "
-                            f"{' y '.join(level.flicker.materials)}. Sepáralas 2 cm o quita la que no debe verse.")
+                            f"sobre todo en {place}. Ahí hay dos superficies en el mismo plano, {pair}. "
+                            "Sepáralas 2 cm o quita la que no debe verse.")
         for kind, text in check_level(level, manifest) if manifest else ():
             yield kind, f"{name}: {text}"
     light, detailed = levels.get("lod0.glb"), levels.get("lod1.glb")
