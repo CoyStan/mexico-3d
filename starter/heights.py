@@ -385,6 +385,12 @@ for path in block_files:
 edges = np.array([edge_of[key] for key in blocks])
 groups = [open_sides(some) for some in np.array_split(np.arange(len(shapes)), len(shapes) // 20_000 + 1)]
 sides, above = (np.concatenate(group) for group in zip(*groups))
+# A veces dos huellas se enciman. Con sus techos a la misma altura, ahí parpadearían al mover el mapa.
+one, two = shapely.STRtree(shapes).query(shapes, predicate="intersects")
+stacked = (one < two) & ~shapely.touches(shapes[one], shapes[two])
+one, two, tall = one[stacked], two[stacked], tall.round(1)
+while (same := two[np.isclose(tall[one], tall[two])]).size:
+    tall[np.unique(same)] += .1
 blank = (kinds < 0) | (area < 12)
 sides[blank] = 0
 above[blank | (kinds == 2)] = 0
