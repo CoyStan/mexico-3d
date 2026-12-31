@@ -1,7 +1,7 @@
 /**
  * Abre una ciudad como lo haría un celular y comprueba los cuatro límites de rendimiento.
  *
- *   node scripts/check_city.mjs [--json] https://ejemplo.github.io/mi-ciudad/
+ *   node scripts/check_city.mjs [--json] [--unsafe-gpu] https://ejemplo.github.io/mi-ciudad/
  *
  * Termina con 0 si cumple todos, con 1 si rebasa alguno y con 2 si algo no se pudo medir.
  * Necesita Node 22 y Chrome, Chromium o Edge. CHROME_PATH permite elegir el navegador.
@@ -10,7 +10,7 @@ import { spawn, spawnSync } from 'node:child_process'
 import { EventEmitter } from 'node:events'
 import { closeSync, existsSync, mkdtempSync, openSync, readFileSync, rmSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
-import { delimiter, join } from 'node:path'
+import { delimiter, isAbsolute, join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 
 const CHECKS = {
@@ -112,8 +112,12 @@ function probe() {
 
 function findBrowser() {
   const { CHROME_PATH, PATH = '', PROGRAMFILES = '', 'PROGRAMFILES(X86)': X86 = '', LOCALAPPDATA = '' } = process.env
-  if (CHROME_PATH) return CHROME_PATH
-  const search = (folders, files) => files.flatMap(file => folders.map(folder => join(folder, file)))
+  if (CHROME_PATH) {
+    if (!isAbsolute(CHROME_PATH)) throw new Error('CHROME_PATH debe ser una ruta absoluta al ejecutable del navegador.')
+    return CHROME_PATH
+  }
+  const search = (folders, files) =>
+    files.flatMap(file => folders.filter(folder => folder && isAbsolute(folder)).map(folder => join(folder, file)))
   return [
     ...search(['/Applications', join(homedir(), 'Applications')], [
       'Google Chrome.app/Contents/MacOS/Google Chrome',
@@ -132,7 +136,7 @@ function findBrowser() {
 }
 
 /** Abre el navegador con un perfil temporal. Al terminar lo cierra y borra el perfil, también con Ctrl-C. */
-function openBrowser() {
+function openBrowser({ unsafeGpu = false } = {}) {
   const path = findBrowser()
   if (!path) throw new Error('No encontré Chrome, Chromium ni Edge. Instala uno o indica su ruta en CHROME_PATH.')
   const profile = mkdtempSync(join(tmpdir(), 'check-city-'))
@@ -145,8 +149,8 @@ function openBrowser() {
     '--headless=new', '--remote-debugging-pipe', `--user-data-dir=${profile}`, '--mute-audio',
     '--no-first-run', '--no-default-browser-check', '--disable-component-update', '--disable-background-networking',
     '--use-mock-keychain', '--password-store=basic',
-    // Si no hay tarjeta gráfica, dibuja por software.
-    '--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader', '--enable-unsafe-webgpu',
+    '--enable-gpu', '--ignore-gpu-blocklist',
+    ...(unsafeGpu ? ['--enable-unsafe-swiftshader', '--enable-unsafe-webgpu'] : []),
   ], { stdio: ['ignore', 'ignore', errors, 'pipe', 'pipe'], detached: process.platform !== 'win32' })
   closeSync(errors)
   const { 3: input, 4: output } = chrome.stdio
@@ -453,7 +457,7 @@ async function findHints(files, evaluate) {
     if (!found.length) return
     const list = found.slice(0, 5).map(file => `${withoutQuery(file.url).split('/').pop()} (${describe(file)})`).join(', ')
     const more = found.length > 5 ? ` y ${found.length - 5} más` : ''
-    hints.push({ id, files: found.map(({ url }) => url), message: `${problem}: ${list}${more}. ${fix}` })
+    hints.push({ id, files: found.map(({ url }) => withoutQuery(url)), message: `${problem}: ${list}${more}. ${fix}` })
   }
 
   const ranges = files.filter(({ url, range }) => range && /\.pmtiles$/i.test(withoutQuery(url)))
@@ -516,9 +520,9 @@ function format({ url, checks, counted, hints, heaviest }) {
 }
 
 const args = process.argv.slice(2)
-const [address, ...others] = args.filter(arg => arg !== '--json')
+const [address, ...others] = args.filter(arg => arg !== '--json' && arg !== '--unsafe-gpu')
 if (others.length || !/^https?:/.test(address) || !URL.canParse(address)) {
-  console.error('Uso: node scripts/check_city.mjs [--json] https://ejemplo.github.io/mi-ciudad/')
+  console.error('Uso: node scripts/check_city.mjs [--json] [--unsafe-gpu] https://ejemplo.github.io/mi-ciudad/')
   process.exit(2)
 }
 if (!Map.groupBy) {
@@ -528,7 +532,7 @@ if (!Map.groupBy) {
 if (process.stderr.isTTY) console.error('Abriendo la ciudad. Tarda menos de un minuto.')
 let browser
 try {
-  browser = openBrowser()
+  browser = openBrowser({ unsafeGpu: args.includes('--unsafe-gpu') })
   const report = await measure(address, browser)
   console.log(args.includes('--json') ? JSON.stringify(report, null, 2) : format(report))
   process.exitCode = report.pass ? 0 : report.pass === false ? 1 : 2

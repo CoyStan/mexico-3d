@@ -131,12 +131,14 @@ async function createStage(map, origin, current) {
       root.traverse(mesh => {
         anchors = mesh.userData.anchors ?? anchors
         if (!mesh.isMesh) return
-        const packed = mesh.geometry.attributes.position
+        const geometry = mesh.geometry.clone()
+        const packed = geometry.attributes.position
         const position = new THREE.BufferAttribute(new Float32Array(packed.count * 3), 3)
         for (let i = 0; i < packed.count; i++) position.setXYZ(i, packed.getX(i), packed.getY(i), packed.getZ(i))
-        mesh.geometry.setAttribute('position', position).applyMatrix4(mesh.matrixWorld)
+        geometry.setAttribute('position', position).applyMatrix4(mesh.matrixWorld)
+        mesh.geometry = geometry
         meshes.push({ mesh, strip: false })
-        const strip = hangStrip(THREE, mesh.geometry)
+        const strip = hangStrip(THREE, geometry)
         if (strip) meshes.push({ mesh: new THREE.Mesh(strip, mesh.material), strip: true })
       })
       const flat = new THREE.Group()
