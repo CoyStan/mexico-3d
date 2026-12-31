@@ -22,6 +22,8 @@ node scripts/check_city.mjs https://ejemplo.github.io/mi-ciudad/
 
 En menos de un minuto la abre en un celular simulado y compara con su límite lo que descarga hasta que la red se queda quieta, la resolución, las llamadas de dibujo por cuadro y lo que dibuja sin que nadie la toque. Un ✓ cumple el límite, un ✗ lo rebasa y un ? no se pudo medir, por ejemplo porque la ciudad espera un clic. Debajo verás pistas con su solución y los archivos que más pesan. Con `--json` entrega lo mismo para tu agente. El código de salida es 0 si todo cumple, 1 si algo rebasa su límite y 2 si algo quedó sin medir.
 
+Agrega `--visita` para probar lo que hace alguien con el celular en la mano: si la ciudad vuelve cuando el celular le quita los gráficos, si el enlace que comparte abre la misma vista y si Atrás cierra la ficha abierta. Son sugerencias y no cuentan para los límites. Si tu ciudad no tiene fichas o enlaces, dice «no aplica». Para probarlo toca los botones de tu ciudad, pero antes impide que envíe o descargue algo. Tarda alrededor de un minuto.
+
 ## Qué incluir
 
 - `name` con ciudad y título, `state` con entidad federativa, `kind` entre `atlas`, `game` y `viewer`, y `status` entre `live` y `beta`. Ambos estados requieren una demo accesible.

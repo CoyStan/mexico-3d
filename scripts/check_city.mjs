@@ -1,8 +1,9 @@
 /**
  * Abre una ciudad como lo haría un celular y comprueba los cuatro límites de rendimiento.
  *
- *   node scripts/check_city.mjs [--json] [--unsafe-gpu] https://ejemplo.github.io/mi-ciudad/
+ *   node scripts/check_city.mjs [--json] [--visita] [--unsafe-gpu] https://ejemplo.github.io/mi-ciudad/
  *
+ * Con --visita prueba además lo que hace alguien con el celular en la mano, como explica check_visit.mjs.
  * Termina con 0 si cumple todos, con 1 si rebasa alguno y con 2 si algo no se pudo medir.
  * Necesita Node 22 y Chrome, Chromium o Edge. CHROME_PATH permite elegir el navegador.
  */
@@ -12,6 +13,7 @@ import { closeSync, existsSync, mkdtempSync, openSync, readFileSync, rmSync } fr
 import { homedir, tmpdir } from 'node:os'
 import { delimiter, isAbsolute, join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
+import { checkVisit } from './check_visit.mjs'
 
 const CHECKS = {
   downloadMB: { label: 'Descarga hasta ver la ciudad', limit: 5, unit: ' MB' },
@@ -299,35 +301,52 @@ async function openPhone({ send, events, ready }) {
   events.on('Page.javascriptDialogOpening', (_, session) => {
     send('Page.handleJavaScriptDialog', { accept: true }, session).catch(() => {})
   })
+  // La visita usa Fetch.enable antes de tocar botones. Desde entonces la ciudad puede leer archivos, pero no
+  // enviar nada ni cambiar de página.
+  events.on('Fetch.requestPaused', ({ requestId, request, resourceType }, session) => {
+    const reads = request.method === 'GET' && resourceType !== 'Document'
+    const answer = reads ? ['Fetch.continueRequest', { requestId }] : ['Fetch.failRequest', { requestId, errorReason: 'Aborted' }]
+    send(...answer, session).catch(() => {})
+  })
 
   // Los SharedWorker no dependen de la pestaña, así que se piden aparte.
   await send('Target.setAutoAttach', { autoAttach: true, waitForDebuggerOnStart: true, flatten: true, filter: [{ type: 'shared_worker' }] })
-  const { targetId } = await send('Target.createTarget', { url: 'about:blank' })
-  const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true })
-  await prepare(sessionId, { type: 'page' })
-  await send('Emulation.setDeviceMetricsOverride', PHONE, sessionId)
-  await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 }, sessionId)
-  await send('Emulation.setUserAgentOverride', {
-    userAgent: `Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${version}.0.0.0 Mobile Safari/537.36`,
-    platform: 'Linux armv81',
-    userAgentMetadata: { platform: 'Android', platformVersion: '14', architecture: '', model: 'Pixel 8', mobile: true },
-  }, sessionId)
-  // Si este equipo pide menos movimiento, la ciudad dibujaría menos que en un celular común.
-  await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] }, sessionId)
-  return {
-    sessions,
-    send: (method, params) => send(method, params, sessionId),
-    evaluate: async expression => {
-      const { result } = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }, sessionId)
-      return result.value
-    },
+  // Cada una va en su ventana y se da por visible, porque una pestaña tapada no dibuja.
+  // Con alone empieza sin nada guardado, como la de otra persona.
+  const openTab = async ({ alone } = {}) => {
+    const { browserContextId } = alone ? await send('Target.createBrowserContext') : {}
+    // La visita toca botones sin saber qué hacen. Ninguno debe dejar un archivo en este equipo.
+    await send('Browser.setDownloadBehavior', { behavior: 'deny', browserContextId })
+    const { targetId } = await send('Target.createTarget', { url: 'about:blank', browserContextId, newWindow: true })
+    const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true })
+    await prepare(sessionId, { type: 'page' })
+    await send('Emulation.setFocusEmulationEnabled', { enabled: true }, sessionId)
+    await send('Emulation.setDeviceMetricsOverride', PHONE, sessionId)
+    await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 }, sessionId)
+    await send('Emulation.setUserAgentOverride', {
+      userAgent: `Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${version}.0.0.0 Mobile Safari/537.36`,
+      platform: 'Linux armv81',
+      userAgentMetadata: { platform: 'Android', platformVersion: '14', architecture: '', model: 'Pixel 8', mobile: true },
+    }, sessionId)
+    // Si este equipo pide menos movimiento, la ciudad dibujaría menos que en un celular común.
+    await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] }, sessionId)
+    return {
+      screen: PHONE,
+      send: (method, params) => send(method, params, sessionId),
+      evaluate: async expression => {
+        const { result } = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }, sessionId)
+        return result.value
+      },
+    }
   }
+  return { sessions, openTab, tab: await openTab() }
 }
 
-async function measure(url, browser) {
+async function measure(url, browser, withVisit) {
   const network = watchNetwork(browser.events)
   const { frames, canvases, clues } = watchDrawing(browser.events)
-  const { sessions, send, evaluate } = await openPhone(browser)
+  const { sessions, openTab, tab } = await openPhone(browser)
+  const { send, evaluate } = tab
   const drawnSince = from => frames.filter(frame => frame.draws && frame.time >= from)
 
   const start = Date.now()
@@ -399,6 +418,7 @@ async function measure(url, browser) {
   }
 
   const passes = Object.values(checks).map(({ pass }) => pass)
+  const hints = await findHints(files, evaluate)
   return {
     url,
     pass: passes.includes(false) ? false : passes.includes(null) ? null : true,
@@ -412,7 +432,10 @@ async function measure(url, browser) {
       frames: sample.length,
       view,
     },
-    hints: await findHints(files, evaluate),
+    hints,
+    visit: !withVisit ? undefined
+      : blank ? { city: { ok: null, message: `Sin revisar: ${blank}.` } }
+        : await checkVisit(url, tab, openTab),
     heaviest: [...Map.groupBy(files, ({ url }) => withoutQuery(url))]
       .map(([url, parts]) => ({ url, bytes: weigh(parts), requests: parts.length }))
       .sort((a, b) => b.bytes - a.bytes).slice(0, 5),
@@ -438,8 +461,10 @@ async function dragView(send) {
 async function explainBlank(status, clues, evaluate) {
   const time = `${LOAD_MS / 1000} s`
   if (status >= 400) return `la dirección respondió ${status} y no dibujó nada en ${time}`
-  if (clues.has('webgpu')) return 'la ciudad pide WebGPU y este navegador no lo ofrece sin ventana'
-  if (clues.has('webgl2') || clues.has('webgl')) return 'este navegador no pudo crear el contexto WebGL'
+  if (clues.has('webgpu')) return 'la ciudad pide WebGPU y este navegador no lo ofrece sin ventana; prueba con --unsafe-gpu'
+  if (clues.has('webgl2') || clues.has('webgl')) {
+    return 'este navegador no pudo crear el contexto WebGL; en un equipo sin tarjeta gráfica hace falta --unsafe-gpu'
+  }
   if (clues.has('worker')) return `la ciudad dibuja desde un worker (OffscreenCanvas) y no mostró nada en ${time}`
   const button = await evaluate(`[...document.querySelectorAll('button, [role=button], input[type=button], input[type=submit]')]
     .map(item => ({ text: (item.innerText || item.value || '').trim(), area: item.offsetWidth * item.offsetHeight }))
@@ -488,7 +513,7 @@ async function findHints(files, evaluate) {
   return hints
 }
 
-function format({ url, checks, counted, hints, heaviest }) {
+function format({ url, checks, counted, hints, visit, heaviest }) {
   const rows = [['En un celular', 'Medido', 'Límite', '']]
   for (const [id, { label, limit, unit }] of Object.entries(CHECKS)) {
     const { value, pass } = checks[id]
@@ -510,6 +535,8 @@ function format({ url, checks, counted, hints, heaviest }) {
       `Llamadas de dibujo: ${VIEWS[counted.view]}.`,
     ] : [],
     ...hints.length ? ['', 'Pistas', ...hints.map(({ message }) => `- ${message}`)] : [],
+    ...visit ? ['', 'La visita, que no cuenta para los límites', ...Object.values(visit).map(({ message }) => `- ${message}`)]
+      : counted.view ? ['', 'Con --visita prueba además qué pasa al cambiar de app, al compartir un enlace y al tocar Atrás.'] : [],
     '',
     'Lo más pesado',
     ...heaviest.map(({ url, bytes, requests }) => {
@@ -520,21 +547,23 @@ function format({ url, checks, counted, hints, heaviest }) {
 }
 
 const args = process.argv.slice(2)
-const [address, ...others] = args.filter(arg => arg !== '--json' && arg !== '--unsafe-gpu')
+const options = ['--json', '--visita', '--unsafe-gpu']
+const [asJson, withVisit, unsafeGpu] = options.map(option => args.includes(option))
+const [address, ...others] = args.filter(arg => !options.includes(arg))
 if (others.length || !/^https?:/.test(address) || !URL.canParse(address)) {
-  console.error('Uso: node scripts/check_city.mjs [--json] [--unsafe-gpu] https://ejemplo.github.io/mi-ciudad/')
+  console.error('Uso: node scripts/check_city.mjs [--json] [--visita] [--unsafe-gpu] https://ejemplo.github.io/mi-ciudad/')
   process.exit(2)
 }
 if (!Map.groupBy) {
   console.error('Este script necesita Node 22 o más reciente.')
   process.exit(2)
 }
-if (process.stderr.isTTY) console.error('Abriendo la ciudad. Tarda menos de un minuto.')
+if (process.stderr.isTTY) console.error(`Abriendo la ciudad. Tarda ${withVisit ? 'alrededor de un minuto' : 'menos de un minuto'}.`)
 let browser
 try {
-  browser = openBrowser({ unsafeGpu: args.includes('--unsafe-gpu') })
-  const report = await measure(address, browser)
-  console.log(args.includes('--json') ? JSON.stringify(report, null, 2) : format(report))
+  browser = openBrowser({ unsafeGpu })
+  const report = await measure(address, browser, withVisit)
+  console.log(asJson ? JSON.stringify(report, null, 2) : format(report))
   process.exitCode = report.pass ? 0 : report.pass === false ? 1 : 2
 } catch (error) {
   console.error(error.message)
