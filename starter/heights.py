@@ -6,17 +6,15 @@ puso en el mapa), pisos (calculada con los pisos mapeados), supuesta (3 m, porqu
 de una fachada que alguien hizo con block.py).
 """
 import colorsys
-import io
 import json
 import random
 import re
 import sys
 import tempfile
-import zipfile
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from urllib.request import Request, urlopen
+from urllib.request import urlopen
 
 import numpy as np
 import rasterio
@@ -27,12 +25,12 @@ from rasterio.transform import from_origin
 from rasterio.windows import from_bounds
 from shapely.geometry import shape
 
+from elevation import sheet, unpack
+
 # La ciudad se mide por partes de 1.2 km, para que quepa en la memoria. Son 30 por hoja del INEGI.
 PARTS_PER_DEGREE = np.array([90, 96])
 # De cada parte se lee un cuadro de estos metros, con algo de orilla para no cortar edificios.
 SIDE = 1400
-INEGI = "https://www.inegi.org.mx"
-SEARCH = "/app/api/productos/interna_v2/componente/mapas/lista/resultados/"
 GOOGLE = "https://storage.googleapis.com/"
 BUCKET = "open-buildings-temporal-data"
 PATIENCE = {"GDAL_DISABLE_READDIR_ON_OPEN": "EMPTY_DIR", "CPL_VSIL_CURL_CHUNK_SIZE": 262144,
@@ -93,41 +91,12 @@ def save(name, heights, zone, left, top, step):
     unfinished.rename(downloads / f"{name}.tif")
 
 
-def sheet(lng, lat):
-    """La clave de la hoja 1:10 000 del INEGI donde cae un punto, por ejemplo E14C57D2."""
-    column, row = int((lng + 180) % 6 * 18), int(-lat % 4 * 16)
-    million = "ABCDEFGHI"[int(lat // 4)] + str(int((lng + 180) // 6) + 1)
-    quarter = "ABCD"[row // 32 * 2 + column // 54]
-    fifty = f"{row % 32 // 4 + 1}{column % 54 // 6 + 1}"
-    twenty = "ABCDEF"[row % 4 // 2 * 3 + column % 6 // 2]
-    return f"{million}{quarter}{fifty}{twenty}{row % 2 * 2 + column % 2 + 1}"
-
-
-def unpack(maps, kind, folder):
-    """Descarga la última edición de un modelo del INEGI y saca sus piezas a una carpeta."""
-    editions = [(one["edicion"], file["url"]["valor"]) for one in maps for file in one["formatos"]
-                if kind in one["titulo"].lower() and "5m" in one["titulo"] and file["extension"] == "GRID"]
-    if not editions:
-        raise LookupError("el INEGI no tiene modelo de 5 m de esta hoja")
-    archive = zipfile.ZipFile(io.BytesIO(urlopen(INEGI + max(editions)[1], timeout=60).read()))
-    folder.mkdir()
-    for entry in archive.namelist():
-        # Muchos traen diagonales de Windows, que GDAL no entiende.
-        file = entry.replace("\\", "/").split("/")[-1].lower()
-        if file.endswith(".adf"):
-            (folder / file).write_bytes(archive.read(entry))
-    return folder
-
-
 def get_inegi(name, key):
     """Techos menos terreno en una hoja, cada 5 m."""
-    question = json.dumps({"tema": "193", "clave": key, "tam": 60}).encode()
-    request = Request(INEGI + SEARCH, question, {"Content-Type": "application/json"})
-    maps = json.load(urlopen(request, timeout=60))["list"]["mapas"]
     with tempfile.TemporaryDirectory() as folder:
-        with rasterio.open(unpack(maps, "superficie", Path(folder, "roofs"))) as file:
+        with rasterio.open(unpack(key, "superficie", downloads, Path(folder, "roofs"))) as file:
             roofs, bounds = file.read(1), file.bounds
-        with rasterio.open(unpack(maps, "terreno", Path(folder, "ground"))) as file:
+        with rasterio.open(unpack(key, "terreno", downloads, Path(folder, "ground"))) as file:
             # A veces trae una fila más o una menos.
             window = from_bounds(*bounds, file.transform)
             ground = file.read(1, window=window, boundless=True, fill_value=file.nodata,

@@ -50,16 +50,30 @@ Repite el filtro con `wr/leisure=park` para parques. Revisa antes de combinar hu
 
 ## 4. Añade el relieve
 
-1. Busca las cartas del [Continuo de Elevaciones Mexicano 3.0 del INEGI](https://www.inegi.org.mx/app/geo2/elevacionesmex/) que cubran el rectángulo. Descarga el modelo de terreno y guarda sus metadatos.
-2. Como alternativa usa [Copernicus DEM GLO-30](https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM). Es un modelo de superficie y puede incluir edificios y vegetación. Comprueba los datums verticales y las unidades antes de unir fuentes.
-3. En QGIS crea un mosaico virtual de las cartas de una fuente y recórtalo por extensión. O usa GDAL con el orden oeste, sur, este, norte.
+Si tu ciudad tiene cerros o barrancas, este comando prepara su relieve. Una ciudad plana se ve igual sin él.
 
 ```sh
-gdalbuildvrt terreno.vrt cartas/*.tif
-gdalwarp -t_srs EPSG:4326 -te -99.918 16.841 -99.898 16.857 terreno.vrt terreno.tif
+python3 -m pip install rasterio
+python3 starter/terrain.py --bbox=-99.918,16.841,-99.898,16.857 --out work/acapulco/relieve
 ```
 
-Para MapLibre, convierte la elevación a teselas Terrain RGB o Terrarium con un codificador compatible. Configura una fuente `raster-dem` con la codificación elegida y activa el terreno con exageración 1. Verifica la costa y los valores sin datos. Un GeoTIFF gris sin codificar no sirve directamente como Terrain RGB.
+[terrain.py](terrain.py) usa los [modelos de terreno de 5 m del INEGI](https://www.inegi.org.mx/temas/relieve/continental/), que no traen edificios. Alrededor de la ciudad, y donde el INEGI no tiene, usa [Mapterhorn](https://mapterhorn.com), que en México trae [Copernicus GLO-30](https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM), medido cada 30 m. Las teselas de este ejemplo pesan 0.5 MB, y quien visita la ciudad solo descarga las que ve.
+
+En el centro de Guanajuato, el terreno del INEGI sube por los techos y algunas casas quedan muy arriba de su calle. Si pasa en tu ciudad, repite el comando con `--no-inegi`.
+
+En el visor de la siguiente sección, agrega el relieve dentro del evento de carga:
+
+```js
+map.addSource('relieve', {
+  type: 'raster-dem', encoding: 'terrarium', tileSize: 256, minzoom: 9, maxzoom: 13,
+  tiles: [new URL('.', location.href).href + 'relieve/{z}/{x}/{y}.webp']
+})
+// El relieve cambia cada 18 m. Con esta malla se ve igual y se dibuja más rápido que con la de fábrica.
+map.on('terrain', () => { if (map.terrain) map.terrain.meshSize = 32 })
+map.setTerrain({ source: 'relieve' })
+```
+
+Los créditos que debe mostrar tu mapa vienen al principio de `terrain.py`. Si la consola avisa que falta una tesela lejana, no pasa nada: ahí MapLibre usa otra con menos detalle.
 
 ## 5. Conecta el visor y comparte
 
@@ -156,7 +170,7 @@ El lugar y la altura de cada árbol, y el ancho de su copa, se calcularon con im
 
 `look.js` agrega líneas al shader de MapLibre, así que necesita exactamente la versión 6.23.1. Con otra quedan las cajas lisas y la consola lo dice. En un equipo lento o que ahorra batería, `device.js` lo reconoce y quedan los colores, los techos, la luz y unos árboles más sencillos.
 
-La página ya muestra los modelos por manzana de la sección 6. Si tu ciudad tiene relieve, agrega sus teselas a `config.json`, con la ruta desde esa carpeta o la dirección completa. `maxzoom` es su último nivel:
+La página ya muestra los modelos por manzana de la sección 6. Si tu ciudad tiene cerros, agrega `--terrain` al asistente y la página ya trae el relieve de la sección 4. Si ya tienes otro, agrega sus teselas a `config.json`, con la ruta desde esa carpeta o la dirección completa. `maxzoom` es su último nivel:
 
 ```json
 "terrain": {"tiles": ["relieve/{z}/{x}/{y}.png"], "encoding": "terrarium", "tileSize": 256, "maxzoom": 14}
@@ -190,4 +204,4 @@ Si ya tienes un visor con `look.js`, copia también [block-look.js](block-look.j
 
 Agrega a tus créditos «Fuente: INEGI, Censo de Población y Vivienda 2020 y DENUE».
 
-**English:** Generate a local working folder, build Overture building tiles, add OSM streets and national or global elevation, then publish your viewer and contribute its metadata. Block-by-block detail is optional: `--blocks` tags each building with its official block, and `blocks.js` swaps boxes for models up close. `--look` adds measured heights, colors, streets and trees from open data, plus a ready page that draws windows, light and shadows on the same boxes. Where each tree stands and how tall it is comes from satellite imagery, whose date the page shows. Its shape, color and kind are generated. `block.py` then models a whole block with one command, and [Real fronts](../docs/fachadas.md#real-fronts) explains how to replace its made-up windows with the ones in a photo.
+**English:** Generate a local working folder, build Overture building tiles, add OSM streets, turn INEGI's bare-earth terrain into ready tiles with `terrain.py`, then publish your viewer and contribute its metadata. Block-by-block detail is optional: `--blocks` tags each building with its official block, and `blocks.js` swaps boxes for models up close. `--look` adds measured heights, colors, streets and trees from open data, plus a ready page that draws windows, light and shadows on the same boxes. Where each tree stands and how tall it is comes from satellite imagery, whose date the page shows. Its shape, color and kind are generated. `block.py` then models a whole block with one command, and [Real fronts](../docs/fachadas.md#real-fronts) explains how to replace its made-up windows with the ones in a photo.
