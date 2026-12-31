@@ -1,19 +1,19 @@
 @font-face {
   font-family: Manrope;
-  src: url('@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2');
-  font-weight: 200 800;
+  src: url('./fonts/manrope.woff2');
+  font-weight: 550 800;
   font-display: swap;
 }
 @font-face {
-  font-family: 'Source Serif 4';
-  src: url('@fontsource-variable/source-serif-4/files/source-serif-4-latin-wght-normal.woff2');
-  font-weight: 200 900;
+  font-family: 'Mexico 3D Serif';
+  src: url('./fonts/serif.woff2');
+  font-weight: 650 700;
   font-display: swap;
 }
 @font-face {
-  font-family: 'Source Serif 4';
-  src: url('@fontsource-variable/source-serif-4/files/source-serif-4-latin-wght-italic.woff2');
-  font-weight: 200 900;
+  font-family: 'Mexico 3D Serif';
+  src: url('./fonts/serif-italic.woff2');
+  font-weight: 500 650;
   font-style: italic;
   font-display: swap;
 }
@@ -23,7 +23,7 @@
   --gold: #b47b2b;
   --ink: #1f2421;
   --line: #cfbfa9;
-  --serif: 'Source Serif 4', Georgia, serif;
+  --serif: 'Mexico 3D Serif', Georgia, serif;
   font: 550 16px/1.5 Manrope, sans-serif;
   color: var(--ink);
   background: var(--paper);
@@ -46,7 +46,8 @@ header { height: 78px; border-bottom: 2px solid var(--wine) }
 .brand { color: var(--wine); font: 700 34px var(--serif); letter-spacing: -1.6px; gap: 12px }
 nav { gap: 30px; font-size: 15px; font-weight: 750 }
 .icons { position: absolute; width: 0; height: 0 }
-.lucide { width: 18px; height: 18px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round }
+.lucide, .arrow { width: 18px; height: 18px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round }
+.arrow { width: .75em; height: .75em; margin-left: -4px; stroke-width: 1.6 }
 .button {
   border-radius: 7px;
   min-height: 43px;
