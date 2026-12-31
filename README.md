@@ -41,7 +41,7 @@ npm --prefix web run build
 npm --prefix web run preview
 ```
 
-Para editar con recarga automática usa `npm --prefix web run dev`. GitHub Pages publica `web/dist`. El mapa nacional usa una imagen georreferenciada local de Natural Earth con MapLibre, sin claves de acceso. Los enlaces a cada proyecto ofrecen el detalle urbano.
+Para editar con recarga automática usa `npm --prefix web run dev`. GitHub Pages publica `web/dist`. El mapa nacional es una imagen de Natural Earth que dibuja el propio portal, sin bibliotecas de mapas ni claves de acceso. Sus medidas están en `web/src/view.ts`. Los enlaces a cada proyecto ofrecen el detalle urbano.
 
 ## Créditos y licencias
 

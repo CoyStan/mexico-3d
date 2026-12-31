@@ -18,6 +18,9 @@
   "map": {
     "aria": "Interactive map of Mexico",
     "reset": "Return to national view",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "close": "Close",
     "viewProjects": "View projects: ",
     "gulf": "Gulf of Mexico",
     "pacific": "Pacific Ocean"

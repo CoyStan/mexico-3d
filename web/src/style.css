@@ -72,11 +72,44 @@ em { color: var(--wine); white-space: nowrap }
   background: #c8e3eb;
   overflow: hidden;
   isolation: isolate;
+  container-type: size;
 }
-#map { position: absolute; inset: 0 }
-#map .maplibregl-ctrl-group { margin: 18px; background: var(--paper) }
-#map .maplibregl-ctrl-group button { width: 36px; height: 36px }
-#map .maplibregl-ctrl-scale { margin: 16px; background: transparent; font: 700 12px Manrope }
+#map { position: absolute; inset: 0; cursor: grab; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent }
+#map:active { cursor: grabbing }
+#map img { position: absolute; left: 50%; top: 50%; translate: -50% -50% }
+#map canvas { position: absolute; left: 0; top: 0 }
+#map canvas:focus-visible, .projects a:focus-visible { outline-offset: -3px }
+.zoom {
+  position: absolute;
+  left: 18px;
+  top: 18px;
+  z-index: 2;
+  background: var(--paper);
+  border-radius: 4px;
+  box-shadow: 0 0 0 2px #0000001a;
+  touch-action: manipulation;
+}
+.zoom button { display: block; width: 36px; height: 36px; padding: 0; border: 0; background: none }
+.zoom button + button { border-top: 1px solid #ddd }
+.zoom button:hover { background: #0000000d }
+.zoom button:disabled { background: none; cursor: not-allowed }
+.zoom button:disabled svg { opacity: .25 }
+.zoom svg { display: block; width: 29px; margin: auto; stroke: #333; stroke-width: 3; stroke-linecap: round }
+.scale {
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+  z-index: 2;
+  height: 19px;
+  padding: 0 5px;
+  border: solid #333;
+  border-width: 0 2px 2px;
+  color: #333;
+  font: 700 12px Manrope;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.scale:empty { visibility: hidden }
 #reset {
   position: absolute;
   right: 12px;
@@ -94,7 +127,6 @@ em { color: var(--wine); white-space: nowrap }
   position: absolute;
   top: 0;
   left: 0;
-  visibility: hidden;
   pointer-events: none;
   font: 700 13px/1.1 Manrope;
   white-space: nowrap;
@@ -103,6 +135,10 @@ em { color: var(--wine); white-space: nowrap }
 .town::after { content: ''; width: 5px; height: 5px; background: #965467; margin: 3px auto 0; display: block; border-radius: 50% }
 .sea { font: italic 550 17px var(--serif); color: #346680; letter-spacing: 2px; text-shadow: none }
 .pin {
+  position: absolute;
+  left: 0;
+  top: 0;
+  will-change: transform;
   background: var(--wine);
   border-radius: 6px;
   color: white;
@@ -127,15 +163,28 @@ em { color: var(--wine); white-space: nowrap }
 }
 .pin.left { padding: 4px 31px 4px 10px; translate: calc(22px - 100%) }
 .pin.left::before { left: auto; right: 0 }
+.pin.hidden { display: none }
 .pin.dot { width: 22px; height: 30px; padding: 0; font-size: 0; background: none; box-shadow: none }
 .pin:hover { background: #651733 }
 .pin.dot:hover { background: none }
-#map .projects { z-index: 2 }
-#map .maplibregl-popup-content { padding: 16px 21px 12px 12px }
-.projects a, .fallback a { display: block; color: var(--wine); font: 750 14px Manrope; padding: 8px }
+.projects {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 2;
+  max-width: 260px;
+  padding: 16px 21px 12px 12px;
+  background: white;
+  border-radius: 3px;
+  box-shadow: 0 1px 2px #0000001a;
+  will-change: transform;
+}
+.projects::after { content: ''; position: absolute; left: calc(50% - 10px); top: 100%; border: 10px solid transparent; border-top-color: white; border-bottom: 0 }
+.projects div { max-height: 137px; overflow-y: auto }
+.projects a { display: block; color: var(--wine); font: 750 14px Manrope; padding: 8px }
 .projects a + a { border-top: 1px solid var(--line) }
-#map.fallback { display: grid; align-content: safe end; overflow-y: auto; padding: 10px 10px 26px; background: url('/mexico.webp') center 43% / 175% auto no-repeat }
-.fallback a { background: var(--paper) }
+.projects button { position: absolute; right: 0; top: 0; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 0 3px 0 0; background: none; font-size: 19px }
+.projects button:hover { background: #0000000d }
 #proyectos h2 { display: flex; align-items: center; gap: 20px; margin: 32px 0 26px }
 #proyectos h2::before, #proyectos h2::after { content: ''; height: 1px; background: var(--gold); flex: 1 }
 #count { font: italic 500 25px var(--serif); color: #8a561d }
@@ -144,7 +193,7 @@ em { color: var(--wine); white-space: nowrap }
 article { display: flex; flex-direction: column; padding: 5px; border: 1px solid #bdab95; border-radius: 12px; overflow-wrap: anywhere }
 article:target { outline: 3px solid var(--gold) }
 .cover { aspect-ratio: 2.45; background: #e6ddcd; border-radius: 8px; overflow: hidden }
-.cover:empty { background: url('/mexico.webp') center 44% / cover }
+.cover:empty { background: url('/sin-portada.webp') center / cover }
 .cover img { display: block; width: 100%; height: 100%; object-fit: cover }
 .body { flex: 1; display: flex; flex-direction: column; padding: 20px }
 .line { font-size: 12px; font-weight: 750 }
@@ -199,8 +248,9 @@ aside p { margin-bottom: 0; max-width: 62ch }
   nav .button { min-height: 40px; padding: 7px 10px; font-size: 13px; gap: 4px }
   h1 { font-size: clamp(30px, 8.6vw, 40px); margin: 22px auto; max-width: 16em; text-wrap: balance }
   #mapa { height: clamp(300px, 64vw, 382px) }
-  #map .maplibregl-ctrl-group { margin: 10px }
-  #map .maplibregl-ctrl-group button { width: 32px; height: 32px }
+  .zoom { left: 10px; top: auto; bottom: 50px }
+  .zoom button { width: 32px; height: 32px }
+  .scale { left: 10px; bottom: 12px }
   #reset { right: 4px; top: 6px; font-size: 12px }
   #reset svg { width: 35px; height: 35px }
   .town { font-size: 10px }
@@ -228,13 +278,9 @@ aside p { margin-bottom: 0; max-width: 62ch }
   .actions { flex-direction: column; align-items: stretch }
   dd { font-size: 18px }
 }
-#map .maplibregl-popup-close-button { width: 26px; height: 26px; font-size: 19px }
 @media (max-width: 760px) {
-  #map .maplibregl-ctrl-top-left { top: auto; bottom: 40px }
-  #map .maplibregl-ctrl-scale { margin: 8px 10px 12px }
   .sea { max-width: 65px; white-space: normal; text-align: center }
 }
-.projects > .maplibregl-popup-content > div { max-height: 137px; overflow-y: auto }
 .lang-switch {
   display: inline-flex;
   align-items: center;
