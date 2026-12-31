@@ -58,13 +58,13 @@ if options.look:
     extra += " -y facade_color -y roof_color -y free_sides -y free_from -y facade_type"
     steps.append(f"python3 {script['streets.py']} --bbox={options.bbox} --buildings {source} "
                  f"--out calles.geojson {outlines}")
-    # Con el detalle de siempre, las franjas de un cruce salen chuecas.
-    steps.append(f"tippecanoe -o {name}-calles.pmtiles -l calles -y tipo -y piso -Z13 -z15 --full-detail=14 "
-                 "--drop-densest-as-needed calles.geojson")
+    # Con el detalle de siempre, las franjas de un cruce salen chuecas. --force deja repetir el comando.
+    steps.append(f"tippecanoe --force -o {name}-calles.pmtiles -l calles -y tipo -y piso -Z13 -z15 "
+                 "--full-detail=14 --drop-densest-as-needed calles.geojson")
 # Con todos los datos de Overture, las teselas densas pasan de 500 KB y tippecanoe quita edificios.
 # Con --look no caben tantos datos en una tesela del zoom 13, y la página dibuja edificios desde el 14.
 # Una casa en la orilla de dos teselas va completa en ambas, para que no se le corten las ventanas.
-zooms = "-Z14 -z15 --no-clipping" if options.look else "-Z13 -z15"
+zooms = "-Z14 -z15 --no-clipping --force" if options.look else "-Z13 -z15"
 build = (f"tippecanoe -o {name}.pmtiles -l buildings -P {zooms} -y height -y num_floors{extra} "
          f"--drop-densest-as-needed --extend-zooms-if-still-dropping {source}")
 config = dict(id=name, bbox=bbox, center=center, layer="buildings",
