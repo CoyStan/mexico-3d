@@ -134,7 +134,7 @@ Crea el mapa con `canvasContextAttributes: { antialias: true }`, o los barandale
 
 ## 7. Que se vea como ciudad (opcional)
 
-Overture casi no trae alturas en México, así que el mapa de la sección 5 queda de un piso. Con `--look`, el asistente prepara también alturas, colores y calles con datos abiertos, y una página lista para abrir. Necesita `--blocks`, porque las banquetas salen de las manzanas del INEGI:
+Overture casi no trae alturas en México, así que el mapa de la sección 5 queda de un piso. Con `--look`, el asistente prepara también alturas, colores, calles y árboles con datos abiertos, y una página lista para abrir. Necesita `--blocks`, porque las banquetas salen de las manzanas del INEGI:
 
 ```sh
 python3 -m pip install numpy pyproj rasterio 'shapely>=2.1'
@@ -147,12 +147,15 @@ Abre la dirección que muestra el último comando. Las descargas se guardan en l
 
 - [heights.py](heights.py) le pone a cada edificio altura, pisos y colores. Mide con los modelos de elevación del INEGI y con Google Open Buildings, y anota en `height_source` de dónde salió cada altura.
 - [streets.py](streets.py) dibuja banquetas, asfalto, camellones, cruces, parques, agua y monte.
+- [trees.py](trees.py) busca los árboles en un mapa de alturas de Meta y el World Resources Institute, y [trees.js](trees.js) los dibuja. Sin la carpeta `arboles/`, la ciudad se ve igual pero sin ellos.
 - [look.html](look.html) es la página, y [look.js](look.js) dibuja las ventanas, la luz y las sombras sobre las mismas cajas. No descarga texturas ni modelos. Si ya tienes un visor, copia solo `look.js` y llama a `addLook` en lugar de agregar la capa `volumen`.
 
 Las ventanas, las puertas y casi todos los colores son generados. Siguen la altura de cada casa y los lados que tiene libres, pero no son los de verdad.
 
-`look.js` agrega líneas al shader de MapLibre, así que necesita exactamente la versión 6.23.1. Con otra quedan las cajas lisas y la consola lo dice. En un equipo lento o que ahorra batería, `device.js` lo reconoce y quedan los colores, los techos y la luz.
+El lugar y la altura de cada árbol, y el ancho de su copa, se calcularon con imágenes de satélite. La página dice de cuándo son. Las de Acapulco son de febrero de 2020, antes del huracán Otis, así que muchos de esos árboles pueden ya no estar. La forma, el color y el tipo de árbol son generados: todos son frondosos, también donde hay palmeras.
+
+`look.js` agrega líneas al shader de MapLibre, así que necesita exactamente la versión 6.23.1. Con otra quedan las cajas lisas y la consola lo dice. En un equipo lento o que ahorra batería, `device.js` lo reconoce y quedan los colores, los techos, la luz y unos árboles más sencillos.
 
 Los modelos por manzana de la sección 6 funcionan encima. Si tu ciudad tiene relieve, agrega a la página la fuente de la sección 4. Deja visibles los créditos que ya trae.
 
-**English:** Generate a local working folder, build Overture building tiles, add OSM streets and national or global elevation, then publish your viewer and contribute its metadata. Block-by-block detail is optional: `--blocks` tags each building with its official block, and `blocks.js` swaps boxes for models up close. `--look` adds measured heights, colors and streets from open data, plus a ready page that draws windows, light and shadows on the same boxes.
+**English:** Generate a local working folder, build Overture building tiles, add OSM streets and national or global elevation, then publish your viewer and contribute its metadata. Block-by-block detail is optional: `--blocks` tags each building with its official block, and `blocks.js` swaps boxes for models up close. `--look` adds measured heights, colors, streets and trees from open data, plus a ready page that draws windows, light and shadows on the same boxes. Where each tree stands and how tall it is comes from satellite imagery, whose date the page shows. Its shape, color and kind are generated.

@@ -26,12 +26,12 @@ const EARTH = 2 * Math.PI * 6371008.8
 const RADIANS = Math.PI / 180
 
 // El sol de la tarde, en grados: desde qué dirección alumbra y qué tan alto está.
-const SUN = { azimuth: 221, altitude: 35 }
+export const SUN = { azimuth: 221, altitude: 35 }
 // Hacia dónde se alarga la sombra de cada metro de altura, en metros al este y al sur.
 const SHADOW = [-Math.sin(SUN.azimuth * RADIANS), Math.cos(SUN.azimuth * RADIANS)]
   .map(part => (part / Math.tan(SUN.altitude * RADIANS)).toFixed(4))
 // El color en el que se pierde lo que está lejos.
-const AIR = [220, 216, 203]
+export const AIR = [220, 216, 203]
 
 const LAND = '#c2b99c'
 const CURB = '#8d877e'
