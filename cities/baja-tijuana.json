@@ -1,0 +1,30 @@
+{
+  "id": "baja-tijuana",
+  "name": "Tijuana · Baja California 3D",
+  "state": "Baja California",
+  "kind": "atlas",
+  "center": [
+    -117.0229,
+    32.5216
+  ],
+  "summary": "Del CECUT al Mercado Hidalgo y Plaza Río. Compara dos épocas de El Toreo y recorre 1,186 m del malecón en Playas. WebGL 2 para las maquetas y mapa 2D alternativo.",
+  "stats": {
+    "Huellas en dos sectores": 38941,
+    "Tramos en dos sectores": 9586,
+    "Paradas": 13
+  },
+  "engine": "Three.js · WebGL 2",
+  "live_url": "https://atlas.bns.studio/?lugar=tijuana",
+  "repo_url": "https://github.com/chekos/baja-california-3d/tree/e1d3b81b5b347595acfcbc90ef8973abde2decb1",
+  "author": {
+    "name": "chekos",
+    "handle": "@chekos",
+    "github": "https://github.com/chekos"
+  },
+  "data_sources": [
+    "© OpenStreetMap contributors (ODbL 1.0), extracto de OpenStreetMap France",
+    "Mapzen Terrain Tiles, INEGI Relieve continental 2016, USGS, NOAA"
+  ],
+  "license": "MIT (código y modelos propios), ODbL 1.0 (datos derivados de OSM). Ver NOTICES.md.",
+  "status": "beta"
+}

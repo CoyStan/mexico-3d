@@ -9,6 +9,7 @@ import {
   onLocaleChange,
   setLocale,
 } from './i18n'
+import { renderMap } from './map'
 
 export interface City {
   id: string
@@ -87,10 +88,8 @@ function renderCards() {
       tag.textContent = source
       get('.tags').append(tag)
     }
-    const openLink = link('.open')
-    openLink.href = city.live_url
-    const openIcon = openLink.querySelector('svg')!
-    openLink.replaceChildren(openIcon, document.createTextNode(dict.projects.open3d))
+    link('.open').href = city.live_url
+    get('.open span').textContent = dict.projects.open3d
 
     const codeLink = link('.code')
     codeLink.href = city.repo_url ?? 'https://github.com/CoyStan/mexico-3d/blob/main/cities/' + city.id + '.json'
@@ -146,23 +145,4 @@ function applyChrome() {
 applyChrome()
 onLocaleChange(applyChrome)
 
-const container = document.querySelector<HTMLElement>('#map')!
-try {
-  const { renderMap } = await import('./map')
-  mapHandle = renderMap(container, cities)
-} catch (error) {
-  console.warn('Mapa interactivo no disponible:', error)
-  const renderFallback = () => {
-    container.replaceChildren()
-    container.className = 'fallback'
-    document.querySelector('#reset')?.remove()
-    for (const city of cities) {
-      const link = document.createElement('a')
-      link.href = '#proyecto-' + city.id
-      link.textContent = cityText(city).name
-      container.append(link)
-    }
-  }
-  renderFallback()
-  onLocaleChange(renderFallback)
-}
+mapHandle = renderMap(document.querySelector<HTMLElement>('#map')!, cities)

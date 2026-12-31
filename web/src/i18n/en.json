@@ -18,6 +18,9 @@
   "map": {
     "aria": "Interactive map of Mexico",
     "reset": "Return to national view",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "close": "Close",
     "viewProjects": "View projects: ",
     "gulf": "Gulf of Mexico",
     "pacific": "Pacific Ocean"
@@ -30,7 +33,7 @@
       "viewer": "Viewer"
     },
     "beta": "Beta",
-    "open3d": "Open in 3D ↗",
+    "open3d": "Open in 3D",
     "codeGithub": "Code on GitHub",
     "codeSource": "Source code",
     "cardGithub": "Card on GitHub"
@@ -39,8 +42,8 @@
     "heading": "Is your city missing?",
     "body": "We’re looking for projects from Tijuana, Acapulco, Oaxaca, Mérida, Puebla, and many more cities.",
     "cta": "+ Add my city (PR on GitHub)",
-    "starter": "National open data starter ↗",
-    "landmarks": "3D landmarks standard ↗"
+    "starter": "National open data starter",
+    "landmarks": "3D landmarks standard"
   },
   "cities": {
     "aguascalientes-3d": {

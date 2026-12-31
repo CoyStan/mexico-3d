@@ -1,0 +1,32 @@
+{
+  "id": "baja-playas-de-rosarito",
+  "name": "Playas de Rosarito · Baja California 3D",
+  "state": "Baja California",
+  "kind": "atlas",
+  "center": [
+    -117.053,
+    32.3555
+  ],
+  "summary": "La playa del hotel histórico da paso a los talleres y puestos del centro. Al norte, el recorrido termina en los carriles del Centro Acuático de la Unidad Andrés Luna. WebGL 2 para las maquetas y mapa 2D alternativo.",
+  "stats": {
+    "Edificios en la capa base": 11472,
+    "Tramos viales": 2752,
+    "Paradas": 5
+  },
+  "engine": "Three.js · WebGL 2",
+  "live_url": "https://atlas.bns.studio/?lugar=playas-de-rosarito",
+  "repo_url": "https://github.com/chekos/baja-california-3d/tree/e1d3b81b5b347595acfcbc90ef8973abde2decb1",
+  "author": {
+    "name": "chekos",
+    "handle": "@chekos",
+    "github": "https://github.com/chekos"
+  },
+  "data_sources": [
+    "© OpenStreetMap contributors (ODbL 1.0), extracto de OpenStreetMap France",
+    "Mapzen Terrain Tiles, INEGI Relieve continental 2016, USGS, NOAA",
+    "Microsoft Global ML Building Footprints · CDLA Permissive 2.0",
+    "Google Research, Open Buildings 2.5D Temporal V1 · 2023 · ODbL 1.0. Contains modified Copernicus Sentinel data (2023)."
+  ],
+  "license": "MIT (código y modelos propios), ODbL 1.0, CDLA Permissive 2.0. Ver NOTICES.md.",
+  "status": "beta"
+}

@@ -18,6 +18,9 @@
   "map": {
     "aria": "Mapa interactivo tlen México",
     "reset": "Ximokuepa ipan nopa tlachialistli tlen tlali",
+    "zoomIn": "Xikita nechka",
+    "zoomOut": "Xikita uejka",
+    "close": "Xijtsakua",
     "viewProjects": "Xikita nopa tekitl: ",
     "gulf": "Golfo de México",
     "pacific": "Océano Pacífico"
@@ -30,7 +33,7 @@
       "viewer": "Visor 3D"
     },
     "beta": "Beta",
-    "open3d": "Xijtlapo ipan 3D ↗",
+    "open3d": "Xijtlapo ipan 3D",
     "codeGithub": "Código ipan GitHub",
     "codeSource": "Código fuente",
     "cardGithub": "Ipan GitHub nopa tekitl"
@@ -39,8 +42,8 @@
     "heading": "¿Nika poliui moaltepe?",
     "body": "Titemouaj proyectos digitales tlen Tijuana, Acapulco, Oaxaca, Mérida, Puebla uan miak altepemej.",
     "cta": "+ Xijtlali noaltepe (PR ipan GitHub)",
-    "starter": "Starter nacional tlen datos tlapojtok ↗",
-    "landmarks": "Estándar tlen monumentos 3D ↗"
+    "starter": "Starter nacional tlen datos tlapojtok",
+    "landmarks": "Estándar tlen monumentos 3D"
   },
   "cities": {
     "aguascalientes-3d": {

@@ -7,11 +7,14 @@ Quick operating instructions for coding agents working with `CoyStan/mexico-3d` 
 - **Do NOT commit heavy city tile archives (`.pmtiles`, large `.bin.gz`, >10 MB assets) to this repo.** Each city keeps its large datasets in its own repository or static host and registers here with a single JSON file in `cities/`.
 
 ## Key files to read first
-- `GUIA_CREAR_CIUDAD.md`: Full bilingual (ES/EN) guide to tools, open data, multi-computer agent orchestration (T3 Code, Opus, Astra, Neon), and workflow.
+- `GUIA_CREAR_CIUDAD.md`: Full bilingual (ES/EN) guide to tools, open data, multi-computer agent orchestration (T3 Code, Opus, Astra, Neon), workflow, and performance limits for phones.
 - `spec/city.schema.json`: Strict JSON schema for `cities/*.json`.
 - `spec/LANDMARK_SPEC.md` and `spec/landmark.schema.json`: Shared open 3D landmark standard (meters, Y-up, `y=0`, real verified heights, preserved `NORMAL` & `_PANEL` tags, Meshopt `< 300 KB` for web LOD0, MIT/CC-BY/CC0).
 - `starter/`: Open-data bootstrap kit for any Mexican city (Overture Maps + OpenStreetMap + INEGI CEM 3.0 + Copernicus GLO-30).
 - `cities/_template.json`: Copy this to register a new city project.
+
+## Building a city viewer
+- Aim for the phone limits in section 3 of `GUIA_CREAR_CIUDAD.md` on the opening view (download, resolution, draw calls, idle drawing). They are a goal, not a requirement: list what is left as a to-do. Never claim a limit is met without measuring it on the built site.
 
 ## Adding a city via PR
 1. Copy `cities/_template.json` to `cities/<slug>.json`.
@@ -22,3 +25,7 @@ Quick operating instructions for coding agents working with `CoyStan/mexico-3d` 
    npm --prefix web run build
    ```
 4. Keep commits clean, respect upstream licenses and open-data attributions, and avoid em-dashes in UI copy.
+
+## Optional: block-by-block detail
+- Only when the user asks for it. The end of `GUIA_CREAR_CIUDAD.md` explains the levels, and section 6 of `starter/README.md` the tools.
+- Generated windows count as level 2. Never mark a block as level 3 without a source for its real facades.
