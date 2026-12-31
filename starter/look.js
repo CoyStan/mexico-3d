@@ -21,7 +21,8 @@
  * antes o después.
  */
 
-const EARTH = 40075016.7
+// La vuelta al mundo, con el radio que usa MapLibre. Así un muro mide lo mismo en la caja y en su modelo.
+const EARTH = 2 * Math.PI * 6371008.8
 const RADIANS = Math.PI / 180
 
 // El sol de la tarde, en grados: desde qué dirección alumbra y qué tan alto está.
