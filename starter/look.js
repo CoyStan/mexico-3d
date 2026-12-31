@@ -30,6 +30,8 @@ const SUN = { azimuth: 221, altitude: 35 }
 // Hacia dónde se alarga la sombra de cada metro de altura, en metros al este y al sur.
 const SHADOW = [-Math.sin(SUN.azimuth * RADIANS), Math.cos(SUN.azimuth * RADIANS)]
   .map(part => (part / Math.tan(SUN.altitude * RADIANS)).toFixed(4))
+// Qué tan oscura es una sombra, de 0 a 1.
+const SHADE = 0.4
 // El color en el que se pierde lo que está lejos.
 const AIR = [220, 216, 203]
 
@@ -446,7 +448,7 @@ function addBuildings(map, { source, layer }) {
     id: 'sombras', type: 'fill-extrusion', ...from, minzoom: 14,
     paint: {
       'fill-extrusion-color': '#37384f',
-      'fill-extrusion-opacity': 0.4,
+      'fill-extrusion-opacity': SHADE,
       'fill-extrusion-height': HEIGHT,
       // Con un número y sin color de techo, el shader sabe que es una sombra.
       'fill-extrusion-roof-height': HEIGHT,
@@ -473,6 +475,34 @@ function simplifyTerrain(map) {
     if (map.terrain) map.terrain.meshSize = 32
   })
   if (map.getTerrain()) map.setTerrain(map.getTerrain())
+}
+
+/**
+ * A lo lejos, con la vista muy inclinada o con relieve, MapLibre pide teselas con menos detalle. El archivo no
+ * las trae, y ahí faltarían las casas. Con esto pide por lo menos el zoom más bajo que sí hay.
+ */
+function keepDistance(map, id) {
+  // Son los números de fábrica. Al ponerlos, la función que escoge el zoom queda a la vista.
+  map.setSourceTileLodParams?.(9.314, 3, id)
+  const source = map.getSource(id)
+  const usual = source.calculateTileZoom
+  if (usual) source.calculateTileZoom = (...view) => Math.max(source.minzoom, usual(...view))
+}
+
+/**
+ * De lejos y con la vista inclinada, una sombra mide uno o dos píxeles, y todas juntas serían la mitad de lo
+ * que dibuja un celular. Desde arriba sí hacen falta: sin ellas la ciudad parece un mapa plano.
+ */
+function thinShadows(map) {
+  let shown = true
+  const check = () => {
+    const needed = map.getZoom() >= 15 || map.getPitch() <= 30
+    if (needed === shown || !map.getLayer('sombras')) return
+    shown = needed
+    map.setPaintProperty('sombras', 'fill-extrusion-opacity', shown ? SHADE : 0)
+  }
+  map.on('move', check)
+  check()
 }
 
 export function addLook(map, { buildings, streets, power = 'full' }) {
@@ -502,6 +532,8 @@ export function addLook(map, { buildings, streets, power = 'full' }) {
   map.addLayer({ id: 'suelo', type: 'background', paint: { 'background-color': LAND } }, above)
   if (streets) addStreets(map, streets, above)
   addBuildings(map, buildings)
+  for (const id of new Set([buildings.source, streets?.source ?? buildings.source])) keepDistance(map, id)
+  thinShadows(map)
 
   /** 'low' es para un equipo lento o que ahorra batería. Quedan los colores, los techos y la luz. */
   function setPower(word) {
