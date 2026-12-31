@@ -21,6 +21,10 @@ const MINZOOM = 14.5
 // Como en trees.py: teselas del zoom 15, cada una con 8 x 8 cuadros.
 const ZOOM = 15
 const CELLS = 8
+// Los árboles de toda la ciudad van en una textura, en renglones de 1024, y se dibujan en bloques de 16. Así
+// bastan unas cuantas llamadas de dibujo, sin importar cuántos árboles haya a la vista.
+const ROW = 1024
+const BLOCK = 16
 // Desde qué altura en la pantalla, en píxeles, se distingue el tronco, y desde cuál sus ramas.
 const TRUNK = 30
 const BRANCHES = 130
@@ -157,9 +161,9 @@ const vec3 = parts => `vec3(${parts.map(part => part.toFixed(4))})`
 const TREE = `#version 300 es
 precision highp float;
 precision highp int;
+layout(location = 0) in vec3 block; // de cada bloque: la esquina de su tesela y el número de su primer árbol
 uniform highp usampler2D trees;    // un árbol por punto: x, y, tamaño y suelo
-uniform int first;                 // el primero de este cuadro
-uniform vec3 corner;               // la esquina de la tesela, y cuánto mide en ella una unidad
+uniform float scale;               // cuánto mide una unidad de la tesela
 uniform mat4 matrix;
 uniform vec3 back;                 // hacia la cámara
 uniform float middle;              // qué tan lejos queda el centro del mapa
@@ -179,9 +183,9 @@ float dice(int which) {
 }
 
 void readTree() {
-  int index = first + gl_InstanceID;
-  uvec4 tree = texelFetch(trees, ivec2(index & 255, index >> 8), 0);
-  foot = vec3(corner.xy + vec2(tree.xy) * corner.z, float(tree.w) / 10. - 100.);
+  int index = int(block.z) + gl_InstanceID % ${BLOCK};
+  uvec4 tree = texelFetch(trees, ivec2(index % ${ROW}, index / ${ROW}), 0);
+  foot = vec3(block.xy + vec2(tree.xy) * scale, float(tree.w) / 10. - 100.);
   height = float(tree.z >> 8) / 4.;
   radius = float(tree.z & 255u) / 10.;
   tag = tree.x + tree.y * 65536u;
@@ -210,6 +214,9 @@ void main() {
   float seen = height * pixels / max(dot(eye - foot, back), .1);
   float cards = clamp(seen / each, 1., boughs);
   int rank = gl_VertexID >> 2;
+  // Lo que sobra se va fuera de la pantalla: las ramas que no le tocan, y el lugar sin árbol de un bloque.
+  gl_Position = vec4(2., 2., 2., 1.);
+  if (height == 0. || float(rank) >= cards) return;
   float grown = clamp(cards - float(rank), 0., 1.);
   float part = min(1., 1.2 / sqrt(cards) + .17);
 
@@ -280,6 +287,8 @@ const WOOD_VERTEX = `${TREE}
 out vec3 v_color;
 void main() {
   readTree();
+  gl_Position = vec4(2., 2., 2., 1.);
+  if (height == 0.) return;
   // El tronco hasta la horqueta, lo que sigue de él, y tres ramas. Cada uno es un tubo de cinco lados.
   int tube = gl_VertexID / 30;
   int point = gl_VertexID % 6;
@@ -366,41 +375,49 @@ function createKit(gl) {
   // Los vértices no guardan nada: el shader sabe por su número qué esquina de qué tarjeta es cada uno.
   const vertices = gl.createVertexArray()
   gl.bindVertexArray(vertices)
+  // Solo el bloque llega como dato, y cambia cada 16 árboles.
+  gl.enableVertexAttribArray(0)
+  gl.vertexAttribDivisor(0, BLOCK)
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer())
   const corners = Uint8Array.from({ length: 6 * LEVELS.full.boughs }, (_, i) => {
     return 4 * Math.floor(i / 6) + [0, 1, 2, 2, 1, 3][i % 6]
   })
   gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, corners, gl.STATIC_DRAW)
-  return { crown, wood, leaves, vertices }
+  return { crown, wood, leaves, vertices, blocks: gl.createBuffer(), rows: 0 }
 }
 
 // ---- Las teselas.
 
-/** Lee una tesela de trees.py. En el cuarto número de cada árbol va la altura del suelo. */
+/**
+ * Lee una tesela de trees.py. En el cuarto número de cada árbol va la altura del suelo. Cada cuadro empieza
+ * en un bloque nuevo, y lo que sobra del último se queda en ceros.
+ */
 function readTile(name, buffer) {
   const [x, y] = name.split('-').map(Number)
   const numbers = new Uint16Array(buffer)
-  const total = (numbers.length - CELLS * CELLS) / 3
-  // En renglones de 256, porque una textura no puede ser tan larga.
-  const trees = new Uint16Array(4 * 256 * Math.ceil(total / 256))
+  const blocks = Array.from(numbers.subarray(0, CELLS * CELLS), count => Math.ceil(count / BLOCK))
+  const high = Math.ceil(blocks.reduce((sum, one) => sum + one) * BLOCK / ROW)
+  const trees = new Uint16Array(4 * ROW * high)
   const cells = []
-  let next = 0
+  let first = 0
+  let next = CELLS * CELLS
   for (let i = 0; i < CELLS * CELLS; i++) {
     const cell = {
-      first: next,
+      first,
       count: numbers[i],
+      blocks: blocks[i],
       tallest: 0,
       x: (x + (i % CELLS + 0.5) / CELLS) / 2 ** ZOOM,
       y: (y + (Math.floor(i / CELLS) + 0.5) / CELLS) / 2 ** ZOOM,
     }
-    for (const end = next + cell.count; next < end; next++) {
-      const at = CELLS * CELLS + 3 * next
-      trees.set([numbers[at], numbers[at + 1], numbers[at + 2], 1000], 4 * next)
-      cell.tallest = Math.max(cell.tallest, (numbers[at + 2] >> 8) / 4)
+    for (let tree = first; tree < first + cell.count; tree++, next += 3) {
+      trees.set([numbers[next], numbers[next + 1], numbers[next + 2], 1000], 4 * tree)
+      cell.tallest = Math.max(cell.tallest, (numbers[next + 2] >> 8) / 4)
     }
+    first += BLOCK * cell.blocks
     if (cell.count) cells.push(cell)
   }
-  return { x: x / 2 ** ZOOM, y: y / 2 ** ZOOM, total, trees, cells }
+  return { x: x / 2 ** ZOOM, y: y / 2 ** ZOOM, high, trees, cells }
 }
 
 export function addTrees(map, { folder = 'arboles/', tiles: names, power = 'full' }) {
@@ -409,6 +426,8 @@ export function addTrees(map, { folder = 'arboles/', tiles: names, power = 'full
   let kit
   let view
   let timer
+  let rows = 0
+  let list
 
   /** Descarga las teselas cercanas. Cada árbol ocupa seis bytes, así que las que ya llegaron se quedan. */
   function load() {
@@ -423,7 +442,9 @@ export function addTrees(map, { folder = 'arboles/', tiles: names, power = 'full
       tile.asked = Date.now() + 10000
       fetch(`${folder}${tile.name}.bin`).then(async answer => {
         if (!answer.ok) throw new Error(`${tile.name}.bin respondió ${answer.status}`)
-        Object.assign(tile, readTile(tile.name, await answer.arrayBuffer()), { asked: Infinity })
+        Object.assign(tile, readTile(tile.name, await answer.arrayBuffer()), { asked: Infinity, row: rows })
+        rows += tile.high
+        list = new Float32Array(3 * rows * ROW / BLOCK)
         settle(tile)
         map.triggerRepaint()
       }).catch(error => console.warn('Faltan árboles:', error))
@@ -432,7 +453,7 @@ export function addTrees(map, { folder = 'arboles/', tiles: names, power = 'full
 
   /** Apoya cada árbol en el suelo. Con relieve, la altura cambia cuando llega un pedazo más fino. */
   function settle(tile) {
-    const { trees, total } = tile
+    const { trees, cells } = tile
     const ground = i => {
       const y = Math.PI * (1 - 2 * (tile.y + trees[4 * i + 1] / 65536 / 2 ** ZOOM))
       const lng = 360 * (tile.x + trees[4 * i] / 65536 / 2 ** ZOOM - 0.5)
@@ -440,8 +461,10 @@ export function addTrees(map, { folder = 'arboles/', tiles: names, power = 'full
       return Math.round(10 * (Math.max(-100, height) + 100))
     }
     // Basta con ver si cambió el primero de cada cuadro.
-    if (tile.cells.every(({ first }) => ground(first) === trees[4 * first + 3])) return
-    for (let i = 0; i < total; i++) trees[4 * i + 3] = ground(i)
+    if (cells.every(({ first }) => ground(first) === trees[4 * first + 3])) return
+    for (const { first, count } of cells) {
+      for (let i = first; i < first + count; i++) trees[4 * i + 3] = ground(i)
+    }
     tile.sent = false
     map.triggerRepaint()
   }
@@ -489,24 +512,61 @@ export function addTrees(map, { folder = 'arboles/', tiles: names, power = 'full
         if (ahead < -room || Math.abs(along(up, x, y, z)) > half) continue
         if (Math.abs(along(right, x, y, z)) > half * wide) continue
         cell.tile = tile
-        cell.near = Math.max(1, ahead - room)
-        cell.seen = cell.tallest * pixels / cell.near
+        cell.seen = cell.tallest * pixels / Math.max(1, ahead - room)
         if (cell.seen > 2) cells.push(cell)
       }
     }
-    // Lo de adelante primero: así lo de atrás, que casi no se ve, casi no cuesta.
-    cells.sort((a, b) => a.near - b.near)
+    // Primero lo que más se ve: lo de atrás, que casi no se asoma, así casi no cuesta.
+    cells.sort((a, b) => b.seen - a.seen)
+    let blocks = 0
+    for (const cell of cells) {
+      const { tile } = cell
+      cell.at = blocks
+      for (let i = 0; i < cell.blocks; i++) {
+        list[3 * blocks] = (tile.x - center.x) / center.meter
+        list[3 * blocks + 1] = (tile.y - center.y) / center.meter
+        list[3 * blocks + 2] = tile.row * ROW + cell.first + i * BLOCK
+        blocks += 1
+      }
+    }
     const middle = move[15] + move[11] * floor
-    return { matrix: move, center, eye, back, rise, aside, pixels, middle, cells, perMeter: pixels / far }
+    const scale = 1 / 65536 / 2 ** ZOOM / center.meter
+    const perMeter = pixels / far
+    return { matrix: move, eye, back, rise, aside, pixels, perMeter, middle, scale, cells, blocks }
   }
 
-  function draw(gl, { program, at }, settings, cells, drawCell) {
+  /** Manda a la tarjeta gráfica la lista de bloques, y los árboles que llegaron o cambiaron de altura. */
+  function send(gl) {
+    gl.bindBuffer(gl.ARRAY_BUFFER, kit.blocks)
+    gl.bufferData(gl.ARRAY_BUFFER, list, gl.STREAM_DRAW, 0, 3 * view.blocks)
+    gl.activeTexture(gl.TEXTURE0)
+    if (rows > kit.rows) {
+      // Ya no caben. Todos se mudan a una textura de por lo menos el doble.
+      gl.deleteTexture(kit.trees)
+      kit.trees = gl.createTexture()
+      kit.rows = Math.max(64, 2 ** Math.ceil(Math.log2(rows)))
+      gl.bindTexture(gl.TEXTURE_2D, kit.trees)
+      gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA16UI, ROW, kit.rows)
+      setFilters(gl, gl.NEAREST, gl.NEAREST)
+      for (const tile of tiles) tile.sent = false
+    }
+    gl.bindTexture(gl.TEXTURE_2D, kit.trees)
+    for (const tile of tiles) {
+      if (tile.sent || !tile.cells) continue
+      const { row, high, trees } = tile
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, row, ROW, high, gl.RGBA_INTEGER, gl.UNSIGNED_SHORT, trees)
+      tile.sent = true
+    }
+  }
+
+  function prepare(gl, { program, at }, settings) {
     const values = { ...view, ...settings }
     gl.useProgram(program)
     gl.bindVertexArray(kit.vertices)
+    gl.bindBuffer(gl.ARRAY_BUFFER, kit.blocks)
     gl.uniformMatrix4fv(at.matrix, false, view.matrix)
     for (const name of ['back', 'eye', 'aside', 'rise']) if (at[name]) gl.uniform3fv(at[name], values[name])
-    for (const name of ['pixels', 'middle', 'boughs', 'each']) {
+    for (const name of ['pixels', 'middle', 'scale', 'boughs', 'each']) {
       if (at[name]) gl.uniform1f(at[name], values[name])
     }
     if (at.shade) gl.uniform1i(at.shade, values.shade)
@@ -517,36 +577,28 @@ export function addTrees(map, { folder = 'arboles/', tiles: names, power = 'full
     }
     gl.uniform1i(at.trees, 0)
     gl.activeTexture(gl.TEXTURE0)
-    let current
-    for (const cell of cells) {
-      const { tile } = cell
-      if (tile !== current) {
-        current = tile
-        useTile(gl, tile)
-        const { x, y, meter } = view.center
-        gl.uniform3f(at.corner, (tile.x - x) / meter, (tile.y - y) / meter, 1 / 65536 / 2 ** ZOOM / meter)
-      }
-      gl.uniform1i(at.first, cell.first)
-      drawCell(cell)
-    }
+    gl.bindTexture(gl.TEXTURE_2D, kit.trees)
   }
 
-  function useTile(gl, tile) {
-    tile.texture ??= gl.createTexture()
-    gl.bindTexture(gl.TEXTURE_2D, tile.texture)
-    if (tile.sent) return
-    tile.sent = true
-    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4)
-    const rows = tile.trees.length / 1024
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16UI, 256, rows, 0, gl.RGBA_INTEGER, gl.UNSIGNED_SHORT, tile.trees)
-    setFilters(gl, gl.NEAREST, gl.NEAREST)
+  /** Apunta la lista al cuadro `from`. Regresa cuántos árboles hay de ahí hasta antes del cuadro `to`. */
+  function aim(gl, from, to) {
+    const { at } = view.cells[from]
+    const last = view.cells[to - 1]
+    gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 12 * at)
+    return BLOCK * (last.at + last.blocks - at)
   }
 
   function drawCrowns(gl, values) {
-    draw(gl, kit.crown, values, view.cells, ({ seen, count }) => {
-      const cards = Math.ceil(Math.min(values.boughs, Math.max(1, seen / values.each)))
-      gl.drawElementsInstanced(gl.TRIANGLES, 6 * cards, gl.UNSIGNED_BYTE, 0, count)
-    })
+    const { cells } = view
+    const cards = ({ seen }) => Math.ceil(Math.min(values.boughs, Math.max(1, seen / values.each)))
+    prepare(gl, kit.crown, values)
+    // Cada grupo lleva las ramas que pide su árbol más grande, y termina donde ya basta con la mitad.
+    for (let from = 0, to = 0; from < cells.length; from = to) {
+      const most = cards(cells[from])
+      while (to < cells.length && 2 * cards(cells[to]) > most) to++
+      const count = aim(gl, from, to)
+      gl.drawElementsInstanced(gl.TRIANGLES, 6 * most, gl.UNSIGNED_BYTE, 0, count)
+    }
   }
 
   function drawShade(gl) {
@@ -578,10 +630,12 @@ export function addTrees(map, { folder = 'arboles/', tiles: names, power = 'full
     gl.disable(gl.BLEND)
     gl.disable(gl.STENCIL_TEST)
     gl.depthMask(true)
-    const near = view.cells.filter(({ seen }) => seen > TRUNK)
-    draw(gl, kit.wood, {}, near, ({ seen, count }) => {
-      gl.drawArraysInstanced(gl.TRIANGLES, 0, seen > BRANCHES ? 150 : 30, count)
-    })
+    // Los de cerca llevan tronco y ramas. Los que siguen, solo tronco.
+    const upTo = size => view.cells.filter(({ seen }) => seen > size).length
+    const [branches, trunks] = [upTo(BRANCHES), upTo(TRUNK)]
+    prepare(gl, kit.wood)
+    if (branches > 0) gl.drawArraysInstanced(gl.TRIANGLES, 0, 150, aim(gl, 0, branches))
+    if (trunks > branches) gl.drawArraysInstanced(gl.TRIANGLES, 0, 30, aim(gl, branches, trunks))
     // Cada pixel se pinta en parte, según cuánto de él es hoja. Así las orillas no se ven dentadas.
     gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE)
     gl.colorMask(true, true, true, false)
@@ -605,6 +659,7 @@ export function addTrees(map, { folder = 'arboles/', tiles: names, power = 'full
       gl.disable(gl.CULL_FACE)
       gl.enable(gl.DEPTH_TEST)
       view = look(defaultProjectionData.mainMatrix)
+      if (view.blocks) send(gl)
       if (level.shade) drawShade(gl)
     }), map.getLayer('volumen') && 'volumen')
     map.addLayer(layer('arboles', gl => {
@@ -628,10 +683,7 @@ export function addTrees(map, { folder = 'arboles/', tiles: names, power = 'full
   })
   // Un celular puede quitarle los gráficos a la página mientras está en segundo plano. MapLibre recupera sus
   // capas, pero no las de otros.
-  map.on('webglcontextlost', () => {
-    kit = undefined
-    for (const tile of tiles) tile.texture = tile.sent = undefined
-  })
+  map.on('webglcontextlost', () => { kit = undefined })
   map.on('webglcontextrestored', () => map.once('idle', () => {
     for (const id of ['sombras-arboles', 'arboles']) if (map.getLayer(id)) map.removeLayer(id)
     addLayers()
