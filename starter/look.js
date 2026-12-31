@@ -319,7 +319,7 @@ vec3 drawEdges(vec3 wall) {
   float top = v_house.y;
   float edge = smoothstep(top - .16, top - .1, v_up) * (1. - smoothstep(.1, .4, pixel));
   wall = mix(wall, min(wall * 1.1 + .03, 1.), edge);
-  return wall * (.9 + .1 * smoothstep(.1, 1.1, v_up - v_ground));
+  return wall * (.95 + .05 * smoothstep(.1, 1.1, v_up - v_ground));
 }
 #endif
 `
@@ -458,7 +458,7 @@ function addBuildings(map, { source, layer }) {
       'fill-extrusion-color': ['to-color', ['get', 'facade_color'], '#dccdb2'],
       'fill-extrusion-height': HEIGHT,
       'fill-extrusion-roof-color': ['to-color', ['get', 'roof_color'], '#c2b7a5'],
-      'fill-extrusion-ambient-occlusion-wall-intensity': 0.28,
+      'fill-extrusion-ambient-occlusion-wall-intensity': 0.14,
       'fill-extrusion-ambient-occlusion-wall-radius': 2.6,
     },
   })
