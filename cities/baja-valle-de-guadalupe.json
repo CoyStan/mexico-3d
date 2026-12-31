@@ -1,0 +1,33 @@
+{
+  "id": "baja-valle-de-guadalupe",
+  "name": "Valle de Guadalupe · Baja California 3D",
+  "state": "Baja California",
+  "kind": "atlas",
+  "center": [
+    -116.5915,
+    32.069
+  ],
+  "summary": "Atlas regional de 5 localidades y 505 polígonos de viñedo en OSM. La línea del programa sectorial de 2018 es aproximada. WebGL 2 para las maquetas y mapa 2D alternativo.",
+  "stats": {
+    "Polígonos de viñedo": 505,
+    "Localidades de referencia": 5,
+    "Paradas": 5
+  },
+  "engine": "Three.js · WebGL 2",
+  "live_url": "https://atlas.bns.studio/?lugar=valle-de-guadalupe",
+  "repo_url": "https://github.com/chekos/baja-california-3d/tree/e1d3b81b5b347595acfcbc90ef8973abde2decb1",
+  "author": {
+    "name": "chekos",
+    "handle": "@chekos",
+    "github": "https://github.com/chekos"
+  },
+  "data_sources": [
+    "© OpenStreetMap contributors (ODbL 1.0), extracto de OpenStreetMap France",
+    "Mapzen Terrain Tiles, INEGI Relieve continental 2016, USGS, NOAA",
+    "Microsoft Global ML Building Footprints · CDLA Permissive 2.0",
+    "Google Research, Open Buildings 2.5D Temporal V1 · 2023 · ODbL 1.0. Contains modified Copernicus Sentinel data (2023).",
+    "Programa Sectorial 2018, IMIP Ensenada · tabla 1 del texto administrativo, perímetro aproximado."
+  ],
+  "license": "MIT (código y modelos propios), ODbL 1.0, CDLA Permissive 2.0. Ver NOTICES.md.",
+  "status": "beta"
+}
