@@ -106,4 +106,51 @@ map.on('load', () => {
 
 Usa el centro de `config.json` para inspeccionar el resultado. Llama a `tilesUrl` una vez por archivo, también con las calles. Si tu alojamiento usa una CDN, pídele que ignore el parámetro `r` al guardar copias. Publica el visor con créditos visibles, comprueba los enlaces y completa la ficha con cifras verificables. Copia únicamente la ficha al [registro](../cities/) y sigue la [guía de contribución](../CONTRIBUTING.md).
 
-**English:** Generate a local working folder, build Overture building tiles, add OSM streets and national or global elevation, then publish your viewer and contribute its metadata.
+## 6. Detalla por manzana (opcional)
+
+Tu ciudad está completa con cajas. Si quieres agregar detalle por partes, como explica el [final de la guía](../GUIA_CREAR_CIUDAD.md#opcional-más-detalle-manzana-por-manzana), cada edificio debe saber en qué manzana está. Busca la clave de tu municipio en el [catálogo del INEGI](https://gaia.inegi.org.mx/wscatgeo/v2/mgem/buscar/acapulco), cambiando el nombre al final de la dirección, y pásala al asistente. Si el área toca varios municipios, separa sus claves con comas.
+
+```sh
+python3 starter/city_starter.py --name acapulco --bbox -99.918,16.841,-99.898,16.857 --blocks 12001
+```
+
+`build.sh` descarga además las manzanas del INEGI y anota la clave de la suya en cada edificio, como `cvegeo`. Las teselas crecen entre 11 y 14 %. Agrega a tus créditos «Fuente: INEGI, Marco Geoestadístico», como piden sus [términos de libre uso](https://www.inegi.org.mx/inegi/terminos.html).
+
+El asistente también crea `manzanas.json`, la lista de tu ciudad. Empieza vacía y lleva solo las manzanas que alguien pidió o terminó:
+
+```json
+{
+  "1200100012844022": {"lugar": "Una calle o referencia", "centro": [-99.904392, 16.851287], "nivel": 3},
+  "120010001283A033": {"lugar": "Otra referencia", "centro": [-99.902850, 16.849910], "nivel": 1}
+}
+```
+
+`nivel` es el que ya alcanzó. Con 1 es un pendiente que cualquiera puede tomar. Desde el 2, su modelo va en `manzanas/<clave>/` con el [formato de los monumentos](../spec/LANDMARK_SPEC.md), el origen en `centro` y la clave en minúsculas como `id`.
+
+Si tu ciudad tiene relieve, el modelo puede decir dónde se apoya cada edificio. Sin eso, toda la manzana queda a la altura de su centro, y en una calle inclinada unas casas flotan y otras se hunden. Son dos datos:
+
+- `_FEATURE_ID_0`: un atributo de cada vértice con el número de su edificio, desde 0.
+- `anchors`: una lista en los `extras` del nodo, con el punto `[x, z]` donde se apoya cada edificio, en metros desde `centro` y en el mismo orden.
+
+Para conocer la clave de una manzana, pega esto en la consola del visor y haz clic en un edificio:
+
+```js
+map.on('click', 'volumen', e => console.log(e.features[0].properties.cvegeo, e.lngLat.toArray()))
+```
+
+Copia [blocks.js](blocks.js) y [device.js](device.js) a tu visor, que necesita Three.js. A la fuente `edificios` agrégale `promoteId: 'cvegeo'`, y esto al final del evento de carga. Espera a que la primera vista esté lista:
+
+```js
+map.once('idle', async () => {
+  const { addBlocks } = await import('./blocks.js')
+  addBlocks(map, 'volumen')
+})
+```
+
+Desde el zoom 18 cambia las cajas de cada manzana por su modelo, y las regresa cuando alguien se aleja. Three.js y los modelos se descargan un poco antes, desde el zoom 17, empezando por la manzana más cercana. Las pantallas táctiles cargan `lod0.glb` y las demás `lod1.glb`. La altura de las cajas no puede depender del zoom.
+
+Crea el mapa con `canvasContextAttributes: { antialias: true }`, o los barandales se ven dentados. Para mirar desde la banqueta, agrega `maxPitch: 80`.
+
+`device.js` decide antes de descargarlos si el equipo está para eso. Reconoce por su nombre las tarjetas gráficas lentas de Android y ChromeOS, y sabe si un iPhone o iPad está ahorrando batería. En esos equipos se quedan las cajas. No mide cuadros por segundo: en reposo un celular lento también dibuja 60, y cuando el detalle ya se trabó es tarde para decidir.
+
+**English:** Generate a local working folder, build Overture building tiles, add OSM streets and national or global elevation, then publish your viewer and contribute its metadata. Block-by-block detail is optional: `--blocks` tags each building with its official block, and `blocks.js` swaps boxes for models up close.

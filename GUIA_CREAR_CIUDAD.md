@@ -69,6 +69,26 @@ Quiero construir un mapa 3D abierto de <TU CIUDAD>, <TU ESTADO>.
 4. Cuando esté publicado, prepara la ficha cities/<tu-ciudad>.json y valida con python3 scripts/validate_registry.py.
 ```
 
+### Opcional: más detalle, manzana por manzana
+
+Una ciudad hecha de cajas está completa. Si alguien quiere más detalle, se agrega por manzana y no por ciudad:
+
+| Nivel | Qué se ve |
+| --- | --- |
+| 1. Volumen | La huella con su altura real |
+| 2. Forma | Techos, colores y materiales. Las ventanas generadas cuentan aquí |
+| 3. Calle | Las puertas, ventanas y balcones de verdad, en su lugar |
+
+El detalle alto empieza en el nivel 3, cuando un vecino reconocería su casa desde la banqueta de enfrente. El nivel de una manzana es el que cumplen todas sus fachadas a la calle.
+
+- **Empieza por las alturas.** Overture casi no las trae en México, y el starter dibuja un piso donde faltan. [Oaxaca](https://github.com/groobybugs/oaxaca-3d/blob/main/ALTURAS.md) midió el 86.6 % de sus edificios con datos abiertos del INEGI y de Google, y explica cómo. Eso sube toda la ciudad al nivel 1 sin modelar nada.
+- **Todas las manzanas conservan sus cajas.** Son la versión ligera, y nadie tiene que hacerla aparte.
+- **Anota los pendientes en `manzanas.json`.** Lleva solo las manzanas que alguien pidió o terminó, con la clave que les da el INEGI. Las demás están bien como cajas.
+- **Cada manzana es una tarea aparte.** Varias personas pueden avanzar a la vez, y nadie tiene que hacer la ciudad entera. Terminar los dos lados de una calle luce más que manzanas sueltas.
+- **Carga el detalle solo de cerca.** En un celular, una ventana de un metro mide unos 5 píxeles a 250 metros de la cámara. Más lejos casi no se distingue de una caja. Un celular lento o que ahorra batería se queda con las cajas.
+
+El [starter](starter/README.md#6-detalla-por-manzana-opcional) anota las claves y trae el código que cambia las cajas por el modelo.
+
 ---
 
 ## English
@@ -128,3 +148,23 @@ Help me build an open 3D city map for <YOUR CITY>, <YOUR STATE>.
 3. Build the first 5 iconic local landmarks following spec/LANDMARK_SPEC.md.
 4. Once deployed, create cities/<your-city>.json and verify it passes python3 scripts/validate_registry.py.
 ```
+
+### Optional: more detail, block by block
+
+A city made of boxes is complete. If someone wants more detail, it is added per block, not per city:
+
+| Level | What you see |
+| --- | --- |
+| 1. Volume | The footprint at its real height |
+| 2. Shape | Roofs, colors and materials. Generated windows count here |
+| 3. Street | The real doors, windows and balconies, where they really are |
+
+High detail starts at level 3, when a neighbor would recognize their house from the sidewalk across the street. A block's level is the one all its street fronts reach.
+
+- **Start with heights.** Overture has almost none in Mexico, and the starter draws one floor where they are missing. [Oaxaca](https://github.com/groobybugs/oaxaca-3d/blob/main/ALTURAS.md) measured 86.6% of its buildings with open data from INEGI and Google, and explains how. That takes the whole city to level 1 without modeling anything.
+- **Every block keeps its boxes.** They are the light version, and nobody has to make it separately.
+- **List what is pending in `manzanas.json`.** It only holds the blocks someone asked for or finished, under the key INEGI gives them. The rest are fine as boxes.
+- **Each block is a task of its own.** Several people can work at once, and nobody has to do the whole city. Finishing both sides of a street looks better than scattered blocks.
+- **Load detail only up close.** On a phone, a one-meter window is about 5 pixels wide at 250 meters from the camera. Farther away it can hardly be told from a box. A slow phone, or one saving battery, keeps the boxes.
+
+The [starter](starter/README.md#6-detalla-por-manzana-opcional) tags the keys and includes the code that swaps the boxes for the model.
