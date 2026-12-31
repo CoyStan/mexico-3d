@@ -63,6 +63,7 @@ Y para que la visita salga bien:
 - **Pide primero el monumento elegido.** Pide su modelo cuando lo tocan, antes del vuelo. En pruebas con 4G, la espera bajó entre 40 y 70 % en cinco ciudades.
 - **Llega de frente y por encima de la ficha.** Guarda hacia dónde mira cada fachada y pasa el alto de la ficha a `flyTo` como `padding`.
 - **Guarda la vista en la dirección y deja que Atrás cierre la ficha.** Así se puede compartir un lugar, y Atrás no saca a nadie de tu ciudad. En MapLibre, la vista se guarda con la opción `hash: 'v'`.
+- **Que los pines no se encimen.** Si dos quedan a menos de 22 píxeles, júntalos en uno que muestre la lista, como hace [el portal](web/src/map.ts). Con el dedo es fácil tocar el que no era.
 - **Si falla una descarga, pídela otra vez.** Espera unos segundos entre intentos, por ejemplo 4 y luego 15. No la pidas en cada cuadro.
 
 Para probar el primero, pega esto en la consola del navegador. La ciudad debe regresar completa:
@@ -139,6 +140,7 @@ And for the visit to go well:
 - **Ask for the chosen landmark first.** Request its model at the tap, before the flight. In tests on 4G, the wait dropped by 40 to 70% in five cities.
 - **Arrive at its front, and above the card.** Store which way each façade looks, and pass the card's height to `flyTo` as `padding`.
 - **Keep the view in the address, and let Back close the card.** People can then share a place, and Back doesn't take anyone out of your city. In MapLibre, the option `hash: 'v'` stores the view.
+- **Keep pins from overlapping.** If two are less than 22 pixels apart, join them into one that shows the list, as [the portal](web/src/map.ts) does. With a finger it's easy to tap the wrong one.
 - **If a download fails, ask again.** Wait a few seconds between tries, for example 4 and then 15. Don't ask on every frame.
 
 To try the first one, paste this into the browser's console. The city should come back complete:
