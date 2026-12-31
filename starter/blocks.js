@@ -75,7 +75,7 @@ function hangStrip(THREE, { index, attributes }) {
  * Prepara Three.js para dibujar sobre el mapa. Todas las manzanas comparten escena, en metros desde `origin`.
  * `current` dice si todavía hace falta cuando Three.js termina de llegar.
  */
-async function createStage(map, origin, current) {
+async function createStage(map, origin, current, material) {
   const [THREE, { GLTFLoader }, { MeshoptDecoder }] = await Promise.all([
     import('three'),
     import('three/addons/loaders/GLTFLoader.js'),
@@ -96,6 +96,8 @@ async function createStage(map, origin, current) {
   const eye = new THREE.Vector4()
   const move = new THREE.Matrix4()
   const compiling = []
+  const shared = material?.(THREE)
+  if (shared) shared.userData.shared = true
   let renderer
 
   map.addLayer({
@@ -130,6 +132,8 @@ async function createStage(map, origin, current) {
       root.updateMatrixWorld(true)
       root.traverse(mesh => {
         anchors = mesh.userData.anchors ?? anchors
+        // Un modelo que no dice de qué es cada superficie conserva su propio material.
+        if (shared && mesh.geometry?.attributes._panel) mesh.material = shared
         if (!mesh.isMesh) return
         const packed = mesh.geometry.attributes.position
         const position = new THREE.BufferAttribute(new Float32Array(packed.count * 3), 3)
@@ -143,6 +147,8 @@ async function createStage(map, origin, current) {
       const parts = meshes.map(({ mesh, strip }) => {
         const { position, _feature_id_0: building } = mesh.geometry.attributes
         const heights = Float32Array.from({ length: position.count }, (_, i) => position.getY(i))
+        // Con relieve, los vértices suben. El material necesita saber a qué altura del suelo está cada uno.
+        if (mesh.material === shared) mesh.geometry.setAttribute('height', new THREE.BufferAttribute(heights, 1))
         mesh.matrix.identity().decompose(mesh.position, mesh.quaternion, mesh.scale)
         flat.add(mesh)
         return { mesh, strip, position, heights, building }
@@ -188,6 +194,7 @@ function dispose({ root }) {
   root.traverse(({ geometry, material }) => {
     geometry?.dispose()
     for (const one of [material ?? []].flat()) {
+      if (one.userData.shared) continue
       for (const value of Object.values(one)) if (value?.isTexture) value.dispose()
       one.dispose()
     }
@@ -201,7 +208,12 @@ async function download(url) {
   return response.arrayBuffer()
 }
 
-export async function addBlocks(map, layer, { list = './manzanas.json', folder = './manzanas/' } = {}) {
+/**
+ * `material` es opcional: una función que recibe Three.js y regresa un material para todos los modelos.
+ * El de block-look.js los alumbra igual que look.js a las cajas.
+ */
+export async function addBlocks(map, layer, options = {}) {
+  const { list = './manzanas.json', folder = './manzanas/', material } = options
   const blocks = Object.entries(await (await fetch(list)).json())
     .filter(([, { nivel }]) => nivel > 1)
     // Las teselas traen la clave en mayúsculas, como el INEGI.
@@ -233,7 +245,7 @@ export async function addBlocks(map, layer, { list = './manzanas.json', folder =
     map.triggerRepaint()
   }
   function openStage(origin) {
-    const opening = createStage(map, origin, () => stage === opening)
+    const opening = createStage(map, origin, () => stage === opening, material)
     // Si Three.js no llegó, la siguiente manzana lo pide de nuevo.
     opening.catch(() => { if (stage === opening) stage = undefined })
     return opening

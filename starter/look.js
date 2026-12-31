@@ -32,6 +32,10 @@ const SHADOW = [-Math.sin(SUN.azimuth * RADIANS), Math.cos(SUN.azimuth * RADIANS
   .map(part => (part / Math.tan(SUN.altitude * RADIANS)).toFixed(4))
 // El color en el que se pierde lo que está lejos.
 export const AIR = [220, 216, 203]
+// La luz del sol y la del cielo. block-look.js alumbra los modelos con los mismos números.
+export const LIGHT = { sun: '#fff0d8', sunlight: 0.58, sky: '#c8d6ee', skylight: 0.66 }
+// Cerca del suelo, un muro recibe menos cielo: cuánto menos, y hasta cuántos metros de altura.
+export const FOOT = { shade: 0.14, height: 2.6 }
 
 const LAND = '#c2b99c'
 const CURB = '#8d877e'
@@ -159,6 +163,38 @@ const VERTEX_END = `
 #endif
 `
 
+// El aplanado de los muros. `spot` es el lugar en el muro, en metros.
+export const PLASTER = `
+// Un número al azar, siempre el mismo para el mismo lugar. El crédito está al final del archivo.
+float dice(vec2 p) {
+  vec3 q = fract(p.xyx * .1031);
+  q += dot(q, q.yzx + 33.33);
+  return fract((q.x + q.y) * q.z);
+}
+
+// Manchas al azar que se funden unas con otras.
+float noise(vec2 p) {
+  vec2 cell = floor(p);
+  vec2 blend = smoothstep(0., 1., fract(p));
+  float north = mix(dice(cell), dice(cell + vec2(1, 0)), blend.x);
+  float south = mix(dice(cell + vec2(0, 1)), dice(cell + vec2(1, 1)), blend.x);
+  return mix(north, south, blend.y);
+}
+
+// De cerca se distingue el grano del aplanado. De lejos nadie lo vería, y calcularlo toma tiempo.
+vec3 drawPlaster(vec3 wall, vec2 spot) {
+  float near = 1. - smoothstep(.01, .035, max(fwidth(spot.x), fwidth(spot.y)));
+  if (near == 0.) return wall;
+  float grain = noise(mat2(10.4, 7.8, -7.8, 10.4) * spot);
+  return wall * (1. + .06 * near * (grain - .5));
+}
+
+// El pie del muro está un poco sucio.
+vec3 drawDirt(vec3 wall, float height) {
+  return wall * (.95 + .05 * smoothstep(.1, 1.1, height));
+}
+`
+
 const FRAGMENT_INPUTS = `
 #ifdef HOUSE
 precision highp float;
@@ -190,23 +226,7 @@ const vec3 METAL = vec3(.36, .33, .29);
 const vec3 INDOORS = vec3(.31);
 const vec3 WOODEN_BAR = vec3(.30, .25, .21);
 const vec3 METAL_BAR = vec3(.60, .62, .62);
-
-// Un número al azar, siempre el mismo para el mismo lugar. El crédito está al final del archivo.
-float dice(vec2 p) {
-  vec3 q = fract(p.xyx * .1031);
-  q += dot(q, q.yzx + 33.33);
-  return fract((q.x + q.y) * q.z);
-}
-
-// Manchas al azar que se funden unas con otras.
-float noise(vec2 p) {
-  vec2 cell = floor(p);
-  vec2 blend = smoothstep(0., 1., fract(p));
-  float north = mix(dice(cell), dice(cell + vec2(1, 0)), blend.x);
-  float south = mix(dice(cell + vec2(0, 1)), dice(cell + vec2(1, 1)), blend.x);
-  return mix(north, south, blend.y);
-}
-
+${PLASTER}
 // Qué parte del pixel cae entre dos medidas. Así los bordes de una ventana no se ven dentados.
 float between(float x, float from, float to, float pixel) {
   return clamp((x - from) / pixel + .5, 0., 1.) * clamp((to - x) / pixel + .5, 0., 1.);
@@ -304,22 +324,13 @@ vec3 drawFacade(vec3 wall) {
   return mix(wall, color, .8 * pane * between(bar, -1., .03, pixelX));
 }
 
-// De cerca se distingue el grano del aplanado. De lejos nadie lo vería, y calcularlo toma tiempo.
-vec3 drawPlaster(vec3 wall) {
-  vec2 spot = vec2(v_along * v_unit, v_up);
-  float near = 1. - smoothstep(.01, .035, max(fwidth(spot.x), fwidth(spot.y)));
-  if (near == 0.) return wall;
-  float grain = noise(mat2(10.4, 7.8, -7.8, 10.4) * spot);
-  return wall * (1. + .06 * near * (grain - .5));
-}
-
-// La orilla de arriba recibe más luz y el pie del muro está un poco sucio.
+// La orilla de arriba recibe más luz.
 vec3 drawEdges(vec3 wall) {
   float pixel = fwidth(v_up);
   float top = v_house.y;
   float edge = smoothstep(top - .16, top - .1, v_up) * (1. - smoothstep(.1, .4, pixel));
   wall = mix(wall, min(wall * 1.1 + .03, 1.), edge);
-  return wall * (.95 + .05 * smoothstep(.1, 1.1, v_up - v_ground));
+  return drawDirt(wall, v_up - v_ground);
 }
 #endif
 `
@@ -327,7 +338,10 @@ vec3 drawEdges(vec3 wall) {
 const FRAGMENT_END = `
 #ifdef HOUSE
   // Un techo no tiene pisos.
-  if (v_house.x > 0.) fragColor.rgb = drawEdges(drawFacade(drawPlaster(fragColor.rgb)));
+  if (v_house.x > 0.) {
+    fragColor.rgb = drawPlaster(fragColor.rgb, vec2(v_along * v_unit, v_up));
+    fragColor.rgb = drawEdges(drawFacade(fragColor.rgb));
+  }
   fragColor.rgb = mix(fragColor.rgb, vec3(${AIR}) / 255., v_haze);
 #endif
 `
@@ -458,8 +472,8 @@ function addBuildings(map, { source, layer }) {
       'fill-extrusion-color': ['to-color', ['get', 'facade_color'], '#dccdb2'],
       'fill-extrusion-height': HEIGHT,
       'fill-extrusion-roof-color': ['to-color', ['get', 'roof_color'], '#c2b7a5'],
-      'fill-extrusion-ambient-occlusion-wall-intensity': 0.14,
-      'fill-extrusion-ambient-occlusion-wall-radius': 2.6,
+      'fill-extrusion-ambient-occlusion-wall-intensity': FOOT.shade,
+      'fill-extrusion-ambient-occlusion-wall-radius': FOOT.height,
     },
   })
 }
@@ -484,10 +498,10 @@ export function addLook(map, { buildings, streets, power = 'full' }) {
   map.setLight({
     anchor: 'map',
     position: [1.5, SUN.azimuth, 90 - SUN.altitude],
-    color: '#fff0d8',
-    intensity: 0.58,
-    'ambient-color': '#c8d6ee',
-    'ambient-intensity': 0.66,
+    color: LIGHT.sun,
+    intensity: LIGHT.sunlight,
+    'ambient-color': LIGHT.sky,
+    'ambient-intensity': LIGHT.skylight,
   })
   map.setSky({
     'sky-color': '#7fb0dc',
