@@ -24,5 +24,6 @@ Quick operating instructions for coding agents working with `CoyStan/mexico-3d` 
 4. Keep commits clean, respect upstream licenses and open-data attributions, and avoid em-dashes in UI copy.
 
 ## Optional: block-by-block detail
-- Only when the user asks for it. The end of `GUIA_CREAR_CIUDAD.md` explains the levels, and section 6 of `starter/README.md` the tools.
+- Only when the user asks for it. The end of `GUIA_CREAR_CIUDAD.md` explains the levels, and sections 6 and 8 of `starter/README.md` the tools.
+- For a real front from a photo, follow `docs/fachadas.md`.
 - Generated windows count as level 2. Never mark a block as level 3 without a source for its real facades.

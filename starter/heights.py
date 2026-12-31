@@ -2,7 +2,8 @@
 
 La altura sale de dos medidas abiertas: los modelos del INEGI, techos menos terreno cada 5 m, y Google Open
 Buildings 2.5D Temporal, de 2023. En `height_source` queda cuál se usó: inegi, google, mapeada (alguien la
-puso en el mapa), pisos (calculada con los pisos mapeados) o supuesta (3 m, porque nadie la conoce).
+puso en el mapa), pisos (calculada con los pisos mapeados), supuesta (3 m, porque nadie la conoce) o foto (la
+de una fachada que alguien hizo con block.py).
 """
 import colorsys
 import io
@@ -293,9 +294,16 @@ def open_sides(some):
 source, target, *block_files = sys.argv[1:]
 downloads = Path(target).with_name("descargas")
 downloads.mkdir(exist_ok=True)
-shapes, mapped, floors, kinds, blocks = [], [], [], [], []
-for building in read(source):
+photos = {}
+for path in Path(target).parent.glob("manzanas/*/manzana.json"):
+    for house in json.loads(path.read_text(encoding="utf-8"))["edificios"]:
+        if any(front["fuente"] != "generado" for front in house["frentes"]):
+            photos[house["id"]] = house
+shapes, mapped, floors, kinds, blocks, pictured = [], [], [], [], [], {}
+for i, building in enumerate(read(source)):
     properties = building["properties"]
+    if building["id"] in photos:
+        pictured[i] = photos[building["id"]]
     # Si un edificio viene en varias piezas, cuenta la mayor.
     shapes.append(max(shapely.get_parts(shape(building["geometry"])), key=shapely.area))
     mapped.append(properties.get("height") or 0)
@@ -369,6 +377,11 @@ origin = np.select(rules, ["mapeada", "pisos", "inegi", "google"], "supuesta")
 tall = np.maximum(2.4, np.select(rules, [mapped, 3.2 * floors + 1, height, height], 3))
 per_floor = np.maximum(2.8, np.where(origin == "google", google_storey, inegi_storey))
 floors = np.where(floors > 0, floors, np.maximum(1, np.round(tall / per_floor))).astype(int)
+# Lo que se vio en la foto de una fachada cuenta más que todo lo anterior.
+for i, house in pictured.items():
+    floors[i], kinds[i] = house["pisos"], 0
+    if house["h_fuente"] == "foto":
+        tall[i], origin[i] = house["h"], "foto"
 
 # ---- 5. Busca los lados libres
 
@@ -389,13 +402,13 @@ blank = (kinds < 0) | (area < 12)
 sides[blank] = 0
 above[blank | (kinds == 2)] = 0
 # Una nave de un piso lleva una franja de vidrio en lo alto.
-kinds = np.select([blank, (kinds == 0) & (floors == 1) & (area > 900)], [0, 3], kinds)
+kinds = np.select([blank, (kinds == 0) & (floors == 1) & (area > 900) & (origin != "foto")], [0, 3], kinds)
 
 # ---- 6. Guarda
 
 with open(target, "w", encoding="utf-8") as output:
     for i, building in enumerate(read(source)):
-        properties = building["properties"]
+        properties, photo = building["properties"], pictured.get(i, {})
         # El mismo edificio sale siempre con los mismos colores.
         luck = random.Random(building["id"])
         wall = luck.choices(list(WALLS), WALLS.values())[0]
@@ -406,8 +419,8 @@ with open(target, "w", encoding="utf-8") as output:
             height=round(float(tall[i]), 1),
             height_source=str(origin[i]),
             num_floors=int(floors[i]),
-            facade_color=faded(properties.get("facade_color")) or wall,
-            roof_color=faded(properties.get("roof_color")) or roof,
+            facade_color=photo.get("muro") or faded(properties.get("facade_color")) or wall,
+            roof_color=photo.get("azotea") or faded(properties.get("roof_color")) or roof,
             free_sides=int(sides[i]),
         )
         if above[i]:

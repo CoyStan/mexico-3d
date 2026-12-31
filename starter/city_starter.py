@@ -89,7 +89,8 @@ if options.blocks:
     # La lista de manzanas con más detalle empieza vacía: todas están bien como cajas.
     files[out / "manzanas.json"] = "{}\n"
 # Una página lista para abrir, con el código que dibuja la ciudad.
-page = ({"index.html": "look.html"} | {file: file for file in ("look.js", "trees.js", "device.js")}
+page = ({"index.html": "look.html"}
+        | {file: file for file in ("look.js", "trees.js", "blocks.js", "block-look.js", "device.js")}
         if options.look else {})
 for path in [*files, *(out / copy for copy in page)]:
     if path.exists() and not options.dry_run:
