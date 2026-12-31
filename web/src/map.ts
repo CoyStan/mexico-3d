@@ -209,7 +209,7 @@ export function renderMap(container: HTMLElement, cities: City[]) {
     for (const pin of pins) {
       const { x, y } = camera.project(pin)
       pin.nearby = []
-      const same = shown.find(other => Math.hypot(other.x - x, other.y - y) < 10)
+      const same = shown.find(other => Math.hypot(other.x - x, other.y - y) < 22)
       if (same) {
         same.pin.nearby.push(...pin.group)
         setSide(pin, 'hidden')
