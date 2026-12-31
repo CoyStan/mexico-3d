@@ -31,9 +31,10 @@ center = [round((west + east) / 2, 7), round((south + north) / 2, 7)]
 draft = json.loads((root / "cities/_template.json").read_text(encoding="utf-8"))
 draft.update(id=name, name=name.replace("-", " ").title(), center=center,
              engine="MapLibre", data_sources=["Overture Maps"])
-download = f"overturemaps download --bbox={options.bbox} -f geojson --type=building -o buildings.geojson"
-build = (f"tippecanoe -o {name}.pmtiles -l buildings -Z12 -z16 "
-         "--drop-densest-as-needed --extend-zooms-if-still-dropping buildings.geojson")
+download = f"overturemaps download --bbox={options.bbox} -f geojsonseq --type=building -o buildings.geojsonseq"
+# Con todos los datos de Overture, las teselas densas pasan de 500 KB y tippecanoe quita edificios.
+build = (f"tippecanoe -o {name}.pmtiles -l buildings -P -Z13 -z15 -y height -y num_floors "
+         "--drop-densest-as-needed --extend-zooms-if-still-dropping buildings.geojsonseq")
 config = dict(id=name, bbox=bbox, center=center, layer="buildings",
               tiles=f"{name}.pmtiles", download=download, build=build)
 files = {
