@@ -12,7 +12,9 @@ import http.client
 import io
 import json
 import math
+import os
 import re
+import shutil
 import subprocess
 import sys
 import unicodedata
@@ -100,8 +102,12 @@ def read_overture(kind):
         lng, lat = (AROUND if kind in ("water", "land_cover") else BORDER) / scale
         around = f"--bbox={west - lng:.5f},{south - lat:.5f},{east + lng:.5f},{north + lat:.5f}"
         partial = path.with_suffix(".part")
-        command = f"overturemaps download {around} -f geojsonseq --type={kind} -o".split() + [str(partial)]
+        program = shutil.which("overturemaps") or ""
+        command = [program, *f"download {around} -f geojsonseq --type={kind} -o".split(), str(partial)]
         try:
+            # De una carpeta relativa podría salir cualquier programa que se llame igual.
+            if not os.path.isabs(program):
+                raise FileNotFoundError("no se encontró overturemaps")
             subprocess.run(command, capture_output=True, check=True, timeout=1200)
         except (OSError, subprocess.SubprocessError) as error:
             print(f"Sin {kind} de Overture: {error}")
