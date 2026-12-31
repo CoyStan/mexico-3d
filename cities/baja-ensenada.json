@@ -1,0 +1,32 @@
+{
+  "id": "baja-ensenada",
+  "name": "Ensenada · Baja California 3D",
+  "state": "Baja California",
+  "kind": "atlas",
+  "center": [
+    -116.615,
+    31.861
+  ],
+  "summary": "Dos museos abren la ruta junto al puerto. La explanada de Ventana al Mar, las pescaderías y la Antigua Aduana siguen la orilla hasta el casco histórico. WebGL 2 para las maquetas y mapa 2D alternativo.",
+  "stats": {
+    "Edificios en la capa base": 26518,
+    "Tramos viales": 3576,
+    "Paradas": 5
+  },
+  "engine": "Three.js · WebGL 2",
+  "live_url": "https://atlas.bns.studio/?lugar=ensenada",
+  "repo_url": "https://github.com/chekos/baja-california-3d/tree/e1d3b81b5b347595acfcbc90ef8973abde2decb1",
+  "author": {
+    "name": "chekos",
+    "handle": "@chekos",
+    "github": "https://github.com/chekos"
+  },
+  "data_sources": [
+    "© OpenStreetMap contributors (ODbL 1.0), extracto de OpenStreetMap France",
+    "Mapzen Terrain Tiles, INEGI Relieve continental 2016, USGS, NOAA",
+    "Microsoft Global ML Building Footprints · CDLA Permissive 2.0",
+    "Google Research, Open Buildings 2.5D Temporal V1 · 2023 · ODbL 1.0. Contains modified Copernicus Sentinel data (2023)."
+  ],
+  "license": "MIT (código y modelos propios), ODbL 1.0, CDLA Permissive 2.0. Ver NOTICES.md.",
+  "status": "beta"
+}
