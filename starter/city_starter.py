@@ -4,6 +4,7 @@ import json
 import os
 import re
 import shlex
+import shutil
 import sys
 from pathlib import Path
 
@@ -12,6 +13,8 @@ parser.add_argument("--name", required=True, help="Identificador, p. ej. san-lui
 parser.add_argument("--bbox", required=True, help="oeste,sur,este,norte en WGS84")
 parser.add_argument("--out", type=Path, help="Directorio de trabajo (predeterminado: work/ID)")
 parser.add_argument("--blocks", help="Opcional. Claves INEGI de tus municipios, p. ej. 12001 o 30193,30028")
+parser.add_argument("--look", action="store_true",
+                    help="Opcional. Alturas, colores y calles para un mapa con ventanas. Necesita --blocks")
 parser.add_argument("--dry-run", action="store_true", help="Muestra los archivos sin escribirlos")
 args = sys.argv[1:]
 # argparse interpreta una lista que empieza con una longitud negativa como una opción.
@@ -27,6 +30,8 @@ if not re.fullmatch(r"-?\d+(?:\.\d+)?(,-?\d+(?:\.\d+)?){3}", options.bbox):
     parser.error("Se esperan cuatro coordenadas separadas por comas")
 if options.blocks and not re.fullmatch(r"\d{5}(,\d{5})*", options.blocks):
     parser.error("Se esperan claves de municipio de cinco dígitos separadas por comas")
+if options.look and not options.blocks:
+    parser.error("--look necesita las claves de tus municipios en --blocks")
 west, south, east, north = bbox = list(map(float, options.bbox.split(",")))
 if not (-119 <= west < east <= -86 and 14 <= south < north <= 33):
     parser.error("Revisa el orden y los límites de México")
@@ -41,18 +46,34 @@ steps, source, extra = [download], "buildings.geojsonseq", ""
 if options.blocks:
     towns = options.blocks.split(",")
     service = "https://gaia.inegi.org.mx/wscatgeo/v2/geo/mza"
-    script = shlex.quote(os.path.relpath(root / "starter/blocks.py", out))
+    script = {file: shlex.quote(os.path.relpath(root / "starter" / file, out))
+              for file in ("blocks.py", "heights.py", "streets.py")}
     outlines = " ".join(f"manzanas-{town}.geojson" for town in towns)
     steps += [f"curl -fsS -o manzanas-{town}.geojson {service}/{town[:2]}/{town[2:]}" for town in towns]
-    steps.append(f"python3 {script} {source} con-manzana.geojsonseq {outlines}")
+    steps.append(f"python3 {script['blocks.py']} {source} con-manzana.geojsonseq {outlines}")
     source, extra = "con-manzana.geojsonseq", " -y cvegeo"
+if options.look:
+    steps.append(f"python3 {script['heights.py']} {source} con-altura.geojsonseq {outlines}")
+    source = "con-altura.geojsonseq"
+    extra += " -y facade_color -y roof_color -y free_sides -y free_from -y facade_type"
+    steps.append(f"python3 {script['streets.py']} --bbox={options.bbox} --buildings {source} "
+                 f"--out calles.geojson {outlines}")
+    # Con el detalle de siempre, las franjas de un cruce salen chuecas.
+    steps.append(f"tippecanoe -o {name}-calles.pmtiles -l calles -y tipo -y piso -Z13 -z15 --full-detail=14 "
+                 "--drop-densest-as-needed calles.geojson")
 # Con todos los datos de Overture, las teselas densas pasan de 500 KB y tippecanoe quita edificios.
-build = (f"tippecanoe -o {name}.pmtiles -l buildings -P -Z13 -z15 -y height -y num_floors{extra} "
+# Con --look no caben tantos datos en una tesela del zoom 13, y la página dibuja edificios desde el 14.
+# Una casa en la orilla de dos teselas va completa en ambas, para que no se le corten las ventanas.
+zooms = "-Z14 -z15 --no-clipping" if options.look else "-Z13 -z15"
+build = (f"tippecanoe -o {name}.pmtiles -l buildings -P {zooms} -y height -y num_floors{extra} "
          f"--drop-densest-as-needed --extend-zooms-if-still-dropping {source}")
 config = dict(id=name, bbox=bbox, center=center, layer="buildings",
               tiles=f"{name}.pmtiles", download=download, build=build)
 if options.blocks:
     config["blocks"] = steps[1:]
+if options.look:
+    config["streets"] = f"{name}-calles.pmtiles"
+    draft["data_sources"] += ["INEGI", "OpenStreetMap", "Google Open Buildings", "ESA WorldCover"]
 steps.append(build)
 files = {
     out / "config.json": json.dumps(config, indent=2) + "\n",
@@ -62,7 +83,9 @@ files = {
 if options.blocks:
     # La lista de manzanas con más detalle empieza vacía: todas están bien como cajas.
     files[out / "manzanas.json"] = "{}\n"
-for path in files:
+# Una página lista para abrir, con el código que dibuja la ciudad.
+page = {"index.html": "look.html", "look.js": "look.js", "device.js": "device.js"} if options.look else {}
+for path in [*files, *(out / copy for copy in page)]:
     if path.exists() and not options.dry_run:
         parser.error(f"Ya existe {path}. Elige otro directorio con --out")
 for path, content in files.items():
@@ -73,6 +96,10 @@ for path, content in files.items():
         path.parent.mkdir(parents=True, exist_ok=True)
         with path.open("x", encoding="utf-8") as file:
             file.write(content)
+for copy, source_file in page.items():
+    print(out / copy)
+    if not options.dry_run:
+        shutil.copyfile(root / "starter" / source_file, out / copy)
 if not options.dry_run:
     print(*steps, sep="\n")
     print("Completa la ficha con tus datos reales antes de enviarla.")

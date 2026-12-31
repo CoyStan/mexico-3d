@@ -132,4 +132,27 @@ Crea el mapa con `canvasContextAttributes: { antialias: true }`, o los barandale
 
 `device.js` decide antes de descargarlos si el equipo está para eso. Reconoce por su nombre las tarjetas gráficas lentas de Android y ChromeOS, y sabe si un iPhone o iPad está ahorrando batería. En esos equipos se quedan las cajas. No mide cuadros por segundo: en reposo un celular lento también dibuja 60, y cuando el detalle ya se trabó es tarde para decidir.
 
-**English:** Generate a local working folder, build Overture building tiles, add OSM streets and national or global elevation, then publish your viewer and contribute its metadata. Block-by-block detail is optional: `--blocks` tags each building with its official block, and `blocks.js` swaps boxes for models up close.
+## 7. Que se vea como ciudad (opcional)
+
+Overture casi no trae alturas en México, así que el mapa de la sección 5 queda de un piso. Con `--look`, el asistente prepara también alturas, colores y calles con datos abiertos, y una página lista para abrir. Necesita `--blocks`, porque las banquetas salen de las manzanas del INEGI:
+
+```sh
+python3 -m pip install numpy pyproj rasterio 'shapely>=2.1'
+python3 starter/city_starter.py --name acapulco --bbox -99.918,16.841,-99.898,16.857 --blocks 12001 --look
+sh work/acapulco/build.sh
+npx serve work/acapulco
+```
+
+Abre la dirección que muestra el último comando. Las descargas se guardan en la carpeta de trabajo, así que la segunda vez es más rápido.
+
+- [heights.py](heights.py) le pone a cada edificio altura, pisos y colores. Mide con los modelos de elevación del INEGI y con Google Open Buildings, y anota en `height_source` de dónde salió cada altura.
+- [streets.py](streets.py) dibuja banquetas, asfalto, camellones, cruces, parques, agua y monte.
+- [look.html](look.html) es la página, y [look.js](look.js) dibuja las ventanas, la luz y las sombras sobre las mismas cajas. No descarga texturas ni modelos. Si ya tienes un visor, copia solo `look.js` y llama a `addLook` en lugar de agregar la capa `volumen`.
+
+Las ventanas, las puertas y casi todos los colores son generados. Siguen la altura de cada casa y los lados que tiene libres, pero no son los de verdad.
+
+`look.js` agrega líneas al shader de MapLibre, así que necesita exactamente la versión 6.23.1. Con otra quedan las cajas lisas y la consola lo dice. En un equipo lento o que ahorra batería, `device.js` lo reconoce y quedan los colores, los techos y la luz.
+
+Los modelos por manzana de la sección 6 funcionan encima. Si tu ciudad tiene relieve, agrega a la página la fuente de la sección 4. Deja visibles los créditos que ya trae.
+
+**English:** Generate a local working folder, build Overture building tiles, add OSM streets and national or global elevation, then publish your viewer and contribute its metadata. Block-by-block detail is optional: `--blocks` tags each building with its official block, and `blocks.js` swaps boxes for models up close. `--look` adds measured heights, colors and streets from open data, plus a ready page that draws windows, light and shadows on the same boxes.
