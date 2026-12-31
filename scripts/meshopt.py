@@ -1,6 +1,8 @@
 """Descomprime los datos que glTF guarda con EXT_meshopt_compression. No necesita ningún paquete.
 
-Si están dañados, lanza IndexError o ValueError.
+El formato es de Arseny Kapoulkine, autor de meshoptimizer, y está descrito aquí:
+https://github.com/KhronosGroup/glTF/blob/main/extensions/2.0/Vendor/EXT_meshopt_compression/README.md
+Si los datos están dañados, lanza IndexError o ValueError.
 """
 from collections import deque
 from itertools import accumulate
