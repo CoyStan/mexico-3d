@@ -1,0 +1,37 @@
+{
+  "id": "morelia-3d",
+  "name": "Morelia 3D",
+  "state": "Michoacán",
+  "kind": "atlas",
+  "center": [
+    -101.1923,
+    19.7024
+  ],
+  "summary": "Explora Morelia de día o de noche, camina o maneja por sus calles y sigue cinco recorridos guiados. Incluye la Catedral, el Acueducto, el Bosque Cuauhtémoc, Altozano y el Libramiento, con autos y peatones. Requiere WebGL 2.",
+  "stats": {
+    "edificios": 395011,
+    "calles con nombre": 8175,
+    "lugares destacados": 173
+  },
+  "engine": "Three.js · WebGL 2",
+  "live_url": "https://leopoldof3.github.io/morelia-3d/",
+  "repo_url": "https://github.com/leopoldof3/morelia-3d",
+  "author": {
+    "name": "Leopoldo Galindo Espinosa",
+    "handle": "@leopoldof3",
+    "github": "https://github.com/leopoldof3"
+  },
+  "data_sources": [
+    "OpenStreetMap",
+    "Overture Maps Foundation, Microsoft y Google Open Buildings",
+    "Google Open Buildings 2.5D Temporal, 2023",
+    "INEGI, modelo de elevación de 5 m y DENUE",
+    "Copernicus Sentinel-2, 2025 y 2026",
+    "Copernicus DEM GLO-30",
+    "Esri World Imagery, contornos de algunos modelos",
+    "Poly Haven, texturas CC0",
+    "Manuel González Galván, Anales del Instituto de Investigaciones Estéticas, UNAM"
+  ],
+  "license": "Código y modelos MIT, salvo los contornos trazados sobre World Imagery, que siguen los términos de Esri. Base urbana ODbL 1.0. Alturas CC BY 4.0. Imagen y relieve según los términos de Copernicus e INEGI.",
+  "status": "beta"
+}
