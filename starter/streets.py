@@ -383,9 +383,15 @@ for piece in pieces:
     shapely.prepare(drive)
     small = (shapely.area(open_street) < 40) | (shapely.distance(open_street, square) < 1)
     open_street = shapely.multipolygons(open_street[shapely.intersects(drive, open_street) | ~small])
-    stone, soil = (join([overlap(join([floor for floor in kinds[paving] if floor.intersects(near)]), place)
-                         for kinds, place in ((floors, open_street), (paths, free))])
-                   for paving in ("adoquin", "tierra"))
+    pavings = []
+    for paving in ("adoquin", "tierra"):
+        laid, trail = (join([floor for floor in kinds[paving] if floor.intersects(near)])
+                       for kinds in (floors, paths))
+        # En una plaza, las tiras de menos de metro y medio son sobras.
+        trail = overlap(trail, free)
+        trail = overlap(trail.buffer(-0.75).buffer(0.8, quad_segs=2), trail)
+        pavings.append(join([overlap(laid, open_street), trail]))
+    stone, soil = pavings
     # Una brecha también se ve donde ya no hay manzanas.
     soil = cut(join([soil, cut(cut(join(strips[here & soft]), town), taken)]), stone)
     room = cut(cut(street, open_street), join([stone, soil, *islands]))
