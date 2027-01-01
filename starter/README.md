@@ -145,6 +145,8 @@ npx serve work/acapulco
 
 Abre la dirección que muestra el último comando. Las descargas se guardan en la carpeta de trabajo, así que la segunda vez es más rápido.
 
+Las manzanas del INEGI pueden quedar varios metros a un lado de las casas y las calles de OpenStreetMap. Por eso `streets.py` las acomoda antes de dibujar, sin cambiar el archivo que descargaste.
+
 - [heights.py](heights.py) le pone a cada edificio altura, pisos y colores. Mide con los modelos de elevación del INEGI y con Google Open Buildings, y anota en `height_source` de dónde salió cada altura.
 - [streets.py](streets.py) dibuja banquetas, asfalto, camellones, cruces, parques, agua y monte.
 - [look.html](look.html) es la página, y [look.js](look.js) dibuja las ventanas, la luz y las sombras sobre las mismas cajas. No descarga texturas ni modelos. Si ya tienes un visor, copia solo `look.js` y llama a `addLook` en lugar de agregar la capa `volumen`.

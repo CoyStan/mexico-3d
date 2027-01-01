@@ -31,12 +31,23 @@ from shapely.ops import substring
 
 # En metros. La ciudad se dibuja por partes, cada una con un borde para que nada quede cortado.
 PIECE, BORDER = 1500, 120
+# Las manzanas se acomodan por zonas de este tamaño, y se mueven cuando mucho estos metros.
+ZONE, FARTHEST = 700, 12
 # El agua y el monte siguen más allá del rectángulo, para que el mar no termine de golpe.
 AROUND = 2000
 SIDEWALK, CORNER = 1.5, 2.5
+# La banqueta que rodea a una casa que se sale de su manzana.
+ROOM = 1
 # El ancho de cada camino donde no hay banquetas que lo digan.
 AVENUES = {"motorway": 8, "trunk": 8, "primary": 7, "secondary": 7, "tertiary": 7}
 WIDTHS = AVENUES | {"residential": 6, "unclassified": 6, "living_street": 6, "pedestrian": 6, "track": 3}
+# Por estos caminos pasan coches. Los de YARDS son privadas, estacionamientos y accesos.
+DRIVEN = [*AVENUES, "residential", "unclassified", "living_street"]
+YARDS = ("service", "unknown")
+# Por estos solo se camina.
+WALKS = ("pedestrian", "footway", "steps", "path")
+# Cuánto asfalto quita a cada lado un camino a pie, y cuánto conserva siempre un carril.
+ON_FOOT, BESIDE = 10, 7
 SURFACES = {"paving_stones": "adoquin", "unpaved": "tierra", "gravel": "tierra", "dirt": "tierra"}
 STATES = ("ags bc bcs cam coa col chs chh cdmx dgo gto gro hgo jal mex mich mor nay nl oax pue qro qroo slp "
           "sin son tab tam tla ver yuc zac").split()
@@ -69,18 +80,22 @@ def add(kind, geometry, least=0, **more):
             features.append(json.dumps(feature, separators=(",", ":")))
 
 
+def surfaces(geometry):
+    """Al recortar quedan también líneas sueltas, y estorban."""
+    parts = shapely.get_parts(geometry)
+    return shapely.multipolygons(parts[shapely.area(parts) > 0])
+
+
 def join(parts):
-    """Une formas y deja solo superficies: al recortar quedan también líneas sueltas, y estorban."""
-    whole = shapely.get_parts(shapely.union_all(parts))
-    return shapely.multipolygons(whole[shapely.area(whole) > 0])
+    return surfaces(shapely.union_all(parts))
 
 
 def cut(geometry, other):
-    return join([geometry.difference(other)])
+    return surfaces(geometry.difference(other))
 
 
 def overlap(geometry, other):
-    return join([geometry.intersection(other)])
+    return surfaces(geometry.intersection(other))
 
 
 def close_gaps(geometry, metres):
@@ -172,6 +187,33 @@ def above_ground(line, about):
         start = end
 
 
+def find_shift(zone):
+    """Cuántos metros hay que mover las manzanas de una zona: las casas van adentro y los carriles afuera."""
+    homes = houses[house_tree.query(zone, "intersects")]
+    sample = homes[::len(homes) // 150 + 1]
+    lines = shapely.intersection(routes[route_tree.query(zone)], zone)
+    known, best, step = {}, (0, 0), 4
+
+    def inside(shapes, shift):
+        # Mover las casas hacia un lado es lo mismo que mover las manzanas hacia el otro, y es más rápido.
+        moved = shapely.transform(shapes, lambda points: points - shift)
+        i, j = block_tree.query(moved, "intersects")
+        return shapely.intersection(moved[i], blocks[j])
+
+    def misfit(shift):
+        if shift not in known:
+            # Un metro de carril debajo de una manzana pesa los 6 que mide de ancho.
+            lost, held = inside(lines, shift), inside(sample, shift)
+            known[shift] = 6 * shapely.length(lost).sum() - shapely.area(held).sum()
+        return known[shift]
+
+    while step >= 1:
+        around = [(best[0] + x * step, best[1] + y * step) for x in (0, -1, 1) for y in (0, -1, 1)]
+        closest = min((shift for shift in around if max(map(abs, shift)) <= FARTHEST), key=misfit)
+        best, step = closest, step if closest != best else step / 2
+    return *best, len(homes) > 20
+
+
 def add_sidewalk(block, houses, others):
     """La manzana con su banqueta: esquinas redondas y al menos 1.5 m libres frente a las fachadas."""
     grown, corners = [block], shapely.get_coordinates(block.exterior.simplify(1))
@@ -236,14 +278,33 @@ if not blocks:
     sys.exit("Ninguna manzana toca el rectángulo. Revisa la clave de tu municipio.")
 blocks = np.array(blocks)
 houses = np.array([house.buffer(0) for house, _ in read_lines(options.buildings)])
-house_tree = shapely.STRtree(houses)
+house_tree, block_tree = shapely.STRtree(houses), shapely.STRtree(blocks)
+# Las manzanas del INEGI pueden quedar varios metros a un lado de las casas y las calles de OpenStreetMap, y en
+# una ciudad grande no todas hacia el mismo. Cada zona dice cuánto, y de una a otra cambia poco a poco.
+routes = np.array([line for line, about in roads if about.get("class") in DRIVEN], object)
+route_tree = shapely.STRtree(routes)
+zones = np.array([box(x - ZONE / 4, y - ZONE / 4, x + ZONE * 1.25, y + ZONE * 1.25)
+                  for x in np.arange(x0, x1, ZONE) for y in np.arange(y0, y1, ZONE)])
+with ThreadPoolExecutor() as pool:
+    shifts = np.array(list(pool.map(find_shift, zones)))
+apart = shapely.distance(shapely.centroid(blocks)[:, None], shapely.centroid(zones))
+weights = shifts[:, 2] * np.exp(-(apart / ZONE) ** 2)
+moves = weights @ shifts[:, :2] / np.maximum(weights.sum(axis=1, keepdims=True), 1e-9)
+blocks = np.array([shapely.transform(block, lambda points: points + move)
+                   for block, move in zip(blocks, moves)])
 block_tree, walks = shapely.STRtree(blocks), []
 for i, block in enumerate(blocks):
     others = blocks[[j for j in block_tree.query(block, "dwithin", 40) if j != i]]
     walks.append(add_sidewalk(block, houses[house_tree.query(block, "intersects")], others))
 walks = np.array(walks)
 walk_tree, survey = shapely.STRtree(walks), read_survey(set(keys))
+# Aun así, unas casas se salen de su banqueta.
+loose = np.delete(houses, walk_tree.query(houses, "covered_by")[0])
 
+yards = np.array([line.buffer(2.5, quad_segs=2) for line, about in roads
+                  if about.get("class") in YARDS], object)
+strolls = np.array([line.buffer(ON_FOOT, quad_segs=2) for line, about in roads if about.get("class") in WALKS
+                    and about.get("subclass") not in ("sidewalk", "crosswalk")], object)
 # Una calle viene en muchos tramos. Se juntan los que se tocan y llevan el mismo nombre.
 # Los que no tienen nombre se quedan como vienen.
 named = defaultdict(list)
@@ -255,17 +316,19 @@ for line, about in roads:
                   for rule in about.get("access_restrictions") or ())
     surface = SURFACES.get((about.get("road_surface") or [{}])[0].get("value"), "")
     named[words, about["class"], surface, one_way, 0 if words else len(named)] += above_ground(line, about)
-strips, soft, twins, crossings, floors = [], [], [], [], dict(adoquin=[], tierra=[])
+strips, soft, twins, driven, crossings = [], [], [], [], []
+floors, paths = dict(adoquin=[], tierra=[]), dict(adoquin=[], tierra=[])
 for (words, kind, surface, one_way, _), lines in named.items():
     surface = {"pedestrian": "adoquin", "track": "tierra"}.get(kind, surface)
     for line in shapely.get_parts(shapely.line_merge(shapely.union_all(lines))):
         strips.append(line.buffer(WIDTHS[kind] / 2, quad_segs=2))
         soft.append(surface == "tierra")
         twins.append(one_way and kind in AVENUES)
+        driven.append(kind in DRIVEN)
         beside = [i for i in walk_tree.query(line, "dwithin", 20) if keys[i] in survey]
         if kind in ("pedestrian", "track") or not beside:
             if surface:
-                floors[surface].append(line.buffer(6, cap_style="flat"))
+                paths[surface].append(line.buffer(6, cap_style="flat"))
             continue
         for i in beside:
             # El tramo que le toca a esta manzana, de esquina a esquina.
@@ -283,15 +346,16 @@ for (words, kind, surface, one_way, _), lines in named.items():
             if crossing:
                 # La encuesta dice que ese lado tiene cruce, no dónde. Va en sus dos esquinas.
                 crossings += [(line.interpolate(at), line) for at in (start + 4.2, end - 4.2)]
-strips, soft, twins = np.array(strips, object), np.array(soft, bool), np.array(twins, bool)
+strips, soft, twins, driven = np.array(strips, object), *(np.array(x, bool) for x in (soft, twins, driven))
 spots = np.array([point for point, _ in crossings], object)
 
-medians = []
+medians, rooms = [], []
 for piece in pieces:
     # Las partes se enciman 25 cm para que no se note dónde se juntan.
     near, clip = (piece.buffer(edge, join_style="mitre") for edge in (BORDER, 0.25))
     here = shapely.intersects(strips, near)
     town, wet = join(walks[walk_tree.query(near, "intersects")]), overlap(water, near)
+    lanes = join([*strips[here & driven], *yards[shapely.intersects(yards, near)]])
     # Es calle lo que queda entre manzanas a menos de 60 m si por ahí pasa una, y todo hueco de callejón.
     # Una barranca entre dos manzanas se queda como está.
     street = close_gaps(town, 30)
@@ -304,11 +368,28 @@ for piece in pieces:
     islands = shapely.get_parts(cut(close_gaps(pair, 12), pair).buffer(-0.8).buffer(0.8))
     islands = islands[(shapely.area(islands) > 40) & (shapely.distance(islands, town) > 2)]
     medians += [overlap(island, clip) for island in islands]
-    open_street = cut(street, join(islands))
-    stone, soil = (overlap(join([floor for floor in floors[paving] if floor.intersects(near)]), open_street)
+    # La banqueta rodea a cada casa que se sale, sin quitarle espacio al carril.
+    shapely.prepare(lanes)
+    own = loose[shapely.intersects(near, loose)]
+    ground = join(shapely.buffer(own, ROOM, join_style="mitre", mitre_limit=2))
+    middle = join([*own[shapely.intersects(lanes, own)], *islands])
+    taken = join([cut(close_gaps(ground, 2).simplify(0.4), lanes), middle])
+    free = cut(street, taken)
+    # Donde solo se camina no hay asfalto: una plaza, un andador o una escalera quedan como banqueta.
+    drive = lanes.buffer(BESIDE, quad_segs=2)
+    square = cut(join(strolls[shapely.intersects(strolls, near)]), drive)
+    open_street = shapely.get_parts(cut(free, square))
+    # Tampoco en un rincón suelto, sin carril, que es chico o da a una plaza.
+    shapely.prepare(drive)
+    small = (shapely.area(open_street) < 40) | (shapely.distance(open_street, square) < 1)
+    open_street = shapely.multipolygons(open_street[shapely.intersects(drive, open_street) | ~small])
+    stone, soil = (join([overlap(join([floor for floor in kinds[paving] if floor.intersects(near)]), place)
+                         for kinds, place in ((floors, open_street), (paths, free))])
                    for paving in ("adoquin", "tierra"))
     # Una brecha también se ve donde ya no hay manzanas.
-    soil = cut(join([soil, cut(join(strips[here & soft]), town)]), stone)
+    soil = cut(join([soil, cut(cut(join(strips[here & soft]), town), taken)]), stone)
+    room = cut(cut(street, open_street), join([stone, soil, *islands]))
+    rooms.append(overlap(room, clip))
     green = overlap(join([park for park in parks if park.intersects(near)]), town.buffer(-1.8))
     hidden = join([town, street, soil])
 
@@ -319,18 +400,18 @@ for piece in pieces:
     add("jardin", overlap(green, clip), 12)
     add("agua", cut(overlap(wet, clip), hidden), 200)
     add("monte", cut(overlap(woods, clip), hidden), 200)
-    placed = []
+    placed, kerbs = [], np.concatenate([islands, shapely.get_parts(room)])
     for i in np.flatnonzero(shapely.contains(piece, spots)):
         # Las manzanas de los dos lados piden el mismo cruce.
         point, line = crossings[i]
         if not placed or shapely.distance(point, placed).min() > 14:
-            zebra = draw_zebra(point, line, islands)
+            zebra = draw_zebra(point, line, kerbs)
             if len(zebra):
                 placed.append(point)
                 add("cebra", shapely.multipolygons(zebra))
 add("camellon", join(medians), 40)
-for walk in walks[shapely.intersects(walks, area)]:
-    add("banqueta", walk)
+# Las que se tocan van juntas, o entre una y otra se vería una raya.
+add("banqueta", join([*walks[shapely.intersects(walks, area)], *rooms]), 1)
 add("agua", cut(water, area), 200)
 add("monte", cut(woods, area), 200)
 
