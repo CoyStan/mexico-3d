@@ -1,0 +1,27 @@
+{
+  "id": "cdmx-fregadera",
+  "name": "Ciudad de México · Fregadera",
+  "state": "Ciudad de México",
+  "kind": "game",
+  "center": [-99.1693, 19.4126],
+  "summary": "Recorre en bici la avenida Ámsterdam de la Condesa, casa por casa. Paseo libre, contrarreloj o carreras en línea entre taxis, camoteros y organilleros. En celular y computadora. Requiere WebGL 2.",
+  "stats": {
+    "vuelta": "1.9 km",
+    "ciclistas": "5",
+    "jugadores en línea": "2 a 5"
+  },
+  "engine": "Three.js (WebGL 2)",
+  "live_url": "https://fregadera.mx/",
+  "repo_url": null,
+  "author": {
+    "name": "Josh Kirk",
+    "handle": "@joshgkirk",
+    "github": "https://github.com/joshkirk"
+  },
+  "data_sources": [
+    "Video y fotos propios de la avenida Ámsterdam",
+    "OpenStreetMap"
+  ],
+  "license": "Código y modelos privados. Música de Kevin MacLeod bajo CC BY 4.0. Cada fuente conserva sus términos.",
+  "status": "live"
+}
