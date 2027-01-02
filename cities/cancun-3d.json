@@ -1,0 +1,33 @@
+{
+  "id": "cancun-3d",
+  "name": "Cancún 3D",
+  "state": "Quintana Roo",
+  "kind": "atlas",
+  "center": [
+    -86.8247,
+    21.1614
+  ],
+  "summary": "Cancún en 3D con 18 hoteles modelados, Puente Nichupté, playas, manglar, El Rey, San Miguelito y el Museo Maya, alturas de edificios medidas, fauna y tráfico simulados, buscador de lugares y relieve de INEGI.",
+  "stats": {
+    "edificios 3D": "157,130",
+    "con altura en datos": "86.5 %",
+    "lugares con modelo 3D": "26"
+  },
+  "engine": "MapLibre + Three.js",
+  "live_url": "https://groobybugs.github.io/cancun-3d/",
+  "repo_url": "https://github.com/groobybugs/cancun-3d",
+  "author": {
+    "name": "groobybugs",
+    "handle": "@groobybugs",
+    "github": "https://github.com/groobybugs"
+  },
+  "data_sources": [
+    "OpenStreetMap",
+    "Overture Maps",
+    "INEGI",
+    "Google Open Buildings",
+    "Copernicus DEM"
+  ],
+  "license": "Código MIT, modelos CC BY 4.0. Cada fuente conserva sus términos.",
+  "status": "beta"
+}
