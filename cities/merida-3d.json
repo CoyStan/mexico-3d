@@ -1,0 +1,33 @@
+{
+  "id": "merida-3d",
+  "name": "Mérida 3D",
+  "state": "Yucatán",
+  "kind": "atlas",
+  "center": [
+    -89.6237,
+    20.967
+  ],
+  "summary": "Mérida en 3D con la Catedral, Plaza Grande, Paseo de Montejo, Dzibilchaltún y tres cenotes, alturas de edificios medidas, selva, fauna y tráfico simulados, buscador de lugares y relieve de INEGI.",
+  "stats": {
+    "edificios 3D": "478,361",
+    "con altura en datos": "87.6 %",
+    "lugares en el buscador": "1,097"
+  },
+  "engine": "MapLibre + Three.js",
+  "live_url": "https://groobybugs.github.io/merida-3d/",
+  "repo_url": "https://github.com/groobybugs/merida-3d",
+  "author": {
+    "name": "groobybugs",
+    "handle": "@groobybugs",
+    "github": "https://github.com/groobybugs"
+  },
+  "data_sources": [
+    "OpenStreetMap",
+    "Overture Maps",
+    "INEGI",
+    "Google Open Buildings",
+    "Copernicus DEM"
+  ],
+  "license": "Código MIT, modelos CC BY 4.0. Cada fuente conserva sus términos.",
+  "status": "beta"
+}
