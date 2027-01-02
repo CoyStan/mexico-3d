@@ -16,8 +16,16 @@
 import * as maplibregl from 'https://unpkg.com/maplibre-gl@6.23.1/dist/maplibre-gl.mjs'
 import { savingPower, slowDevice } from './device.js'
 import { addLook } from './look.js'
+import { addTrees } from './trees.js'
 
-const city = await (await fetch('config.json')).json()
+const read = async file => (await fetch(file)).json()
+const [city, trees] = await Promise.all([
+  read('config.json'),
+  // Sin esta carpeta la ciudad se ve igual, pero sin árboles.
+  read('arboles/arboles.json').catch(() => null),
+])
+const months = trees && new Intl.DateTimeFormat('es', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+  .formatRange(new Date(trees.dates[0]), new Date(trees.dates.at(-1)))
 
 const slow = slowDevice(document.createElement('canvas'))
 function choosePower() {
@@ -62,7 +70,10 @@ const map = new maplibregl.Map({
       'Fuente: INEGI, Marco Geoestadístico, Entorno urbano 2020 y Modelos de elevación de 5 m',
       '<a href="https://sites.research.google/gr/open-buildings/temporal/">Google Open Buildings</a> (CC BY 4.0)',
       '<a href="https://esa-worldcover.org">© ESA WorldCover 2020</a>, con datos de Copernicus Sentinel (CC BY 4.0)',
-    ],
+      trees && 'Árboles: <a href="https://registry.opendata.aws/dataforgood-fb-forestsv2/">' +
+        `© Meta y World Resources Institute</a> (CC BY 4.0), con imágenes de ${months}` +
+        (trees.note && `, ${trees.note}`),
+    ].filter(Boolean),
   },
   style: { version: 8, sources: {}, layers: [] },
 })
@@ -76,9 +87,13 @@ map.on('load', () => {
     streets: { source: 'calles', layer: 'calles' },
     power,
   })
+  const setTreePower = trees && addTrees(map, { folder: 'arboles/', tiles: trees.tiles, power })
   // El ahorro de batería puede empezar a media visita.
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) setPower(choosePower())
+    if (document.hidden) return
+    const now = choosePower()
+    setPower(now)
+    setTreePower?.(now)
   })
 })
 </script>

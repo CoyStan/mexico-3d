@@ -47,7 +47,7 @@ if options.blocks:
     towns = options.blocks.split(",")
     service = "https://gaia.inegi.org.mx/wscatgeo/v2/geo/mza"
     script = {file: shlex.quote(os.path.relpath(root / "starter" / file, out))
-              for file in ("blocks.py", "heights.py", "streets.py")}
+              for file in ("blocks.py", "heights.py", "streets.py", "trees.py")}
     outlines = " ".join(f"manzanas-{town}.geojson" for town in towns)
     steps += [f"curl -fsS -o manzanas-{town}.geojson {service}/{town[:2]}/{town[2:]}" for town in towns]
     steps.append(f"python3 {script['blocks.py']} {source} con-manzana.geojsonseq {outlines}")
@@ -73,8 +73,13 @@ if options.blocks:
     config["blocks"] = steps[1:]
 if options.look:
     config["streets"] = f"{name}-calles.pmtiles"
-    draft["data_sources"] += ["INEGI", "OpenStreetMap", "Google Open Buildings", "ESA WorldCover"]
+    draft["data_sources"] += ["INEGI", "OpenStreetMap", "Google Open Buildings", "ESA WorldCover",
+                              "Meta y World Resources Institute"]
 steps.append(build)
+if options.look:
+    # Al final, porque la ciudad ya se puede abrir sin sus árboles.
+    steps.append(f"python3 {script['trees.py']} --bbox={options.bbox} --buildings {source} "
+                 "--streets calles.geojson --out arboles")
 files = {
     out / "config.json": json.dumps(config, indent=2) + "\n",
     out / "build.sh": "\n".join(["#!/bin/sh", "set -eu", 'cd "$(dirname "$0")"', *steps, ""]),
@@ -84,7 +89,8 @@ if options.blocks:
     # La lista de manzanas con más detalle empieza vacía: todas están bien como cajas.
     files[out / "manzanas.json"] = "{}\n"
 # Una página lista para abrir, con el código que dibuja la ciudad.
-page = {"index.html": "look.html", "look.js": "look.js", "device.js": "device.js"} if options.look else {}
+page = ({"index.html": "look.html"} | {file: file for file in ("look.js", "trees.js", "device.js")}
+        if options.look else {})
 for path in [*files, *(out / copy for copy in page)]:
     if path.exists() and not options.dry_run:
         parser.error(f"Ya existe {path}. Elige otro directorio con --out")
