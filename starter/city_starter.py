@@ -45,7 +45,7 @@ draft.update(id=name, name=name.replace("-", " ").title(), center=center,
 download = f"overturemaps download --bbox={options.bbox} -f geojsonseq --type=building -o buildings.geojsonseq"
 steps, source, extra = [download], "buildings.geojsonseq", ""
 script = {file: shlex.quote(os.path.relpath(root / "starter" / file, out))
-          for file in ("blocks.py", "heights.py", "streets.py", "terrain.py", "trees.py")}
+          for file in ("blocks.py", "heights.py", "far.py", "streets.py", "terrain.py", "trees.py")}
 if options.blocks:
     towns = options.blocks.split(",")
     service = "https://gaia.inegi.org.mx/wscatgeo/v2/geo/mza"
@@ -62,14 +62,20 @@ if options.look:
     # Con el detalle de siempre, las franjas de un cruce salen chuecas. --force deja repetir el comando.
     steps.append(f"tippecanoe --force -o {name}-calles.pmtiles -l calles -y tipo -y piso -Z13 -z15 "
                  "--full-detail=14 --drop-densest-as-needed calles.geojson")
+houses = source
+if options.look:
+    # Las casas completas van en el zoom 16, y de lejos se ven las versiones ligeras de los zooms 13 a 15.
+    houses = "con-lejos.geojsonseq"
+    steps.append(f"python3 {script['far.py']} {source} {houses} --near 16")
 # Con todos los datos de Overture, las teselas densas pasan de 500 KB y tippecanoe quita edificios.
-# Con --look no caben tantos datos en una tesela del zoom 13, y la página dibuja edificios desde el 14.
 # Una casa en la orilla de dos teselas va completa en ambas, para que no se le corten las ventanas.
-zooms = "-Z14 -z15 --no-clipping --force" if options.look else "-Z13 -z15"
+# Con --buffer=1 no repite además las que solo están cerca. Con 11 bits, la precisión del zoom 16 es de unos 30 cm.
+zooms = ("-Z13 -z16 --full-detail=11 --low-detail=11 --no-clipping --buffer=1 --force" if options.look
+         else "-Z13 -z15")
 if options.terrain and not options.look:
     zooms += " --force"
 build = (f"tippecanoe -o {name}.pmtiles -l buildings -P {zooms} -y height -y num_floors{extra} "
-         f"--drop-densest-as-needed --extend-zooms-if-still-dropping {source}")
+         f"--drop-densest-as-needed --extend-zooms-if-still-dropping {houses}")
 config = dict(id=name, bbox=bbox, center=center, layer="buildings",
               tiles=f"{name}.pmtiles", download=download, build=build)
 if options.blocks:

@@ -183,6 +183,7 @@ Abre la dirección que muestra el último comando. Las descargas se guardan en l
 Las manzanas del INEGI pueden quedar varios metros a un lado de las casas y las calles de OpenStreetMap. Por eso `streets.py` las acomoda antes de dibujar, sin cambiar el archivo que descargaste.
 
 - [heights.py](heights.py) le pone a cada edificio altura, pisos y colores. Mide con los modelos de elevación del INEGI y con Google Open Buildings, y anota en `height_source` de dónde salió cada altura.
+- [far.py](far.py) hace versiones ligeras de las casas para verlas de lejos, [como se explica abajo](#aligera-las-casas-lejanas).
 - [streets.py](streets.py) dibuja banquetas, asfalto, camellones, cruces, parques, agua y monte.
 - [trees.py](trees.py) busca los árboles en un mapa de alturas de Meta y el World Resources Institute, y [trees.js](trees.js) los dibuja. Sin la carpeta `arboles/`, la ciudad se ve igual pero sin ellos.
 - [look.html](look.html) es la página, y [look.js](look.js) dibuja las ventanas, la luz y las sombras sobre las mismas cajas. No descarga texturas ni modelos. Si ya tienes un visor, copia solo `look.js` y llama a `addLook` en lugar de agregar la capa `volumen`.
@@ -200,6 +201,24 @@ La página ya muestra los modelos por manzana de la sección 6. Si tu ciudad tie
 ```
 
 Deja visibles los créditos que ya trae.
+
+### Aligera las casas lejanas
+
+De lejos, una casa mide unos cuantos píxeles, y buena parte de lo que dibuja el celular son muros tapados por la casa de junto. [far.py](far.py) junta a las vecinas de una misma manzana en formas sencillas. Empieza por las que tienen techos de color parecido y casi la misma altura, para que la ciudad se vea igual. De cerca cada casa sigue completa.
+
+También sirve para una ciudad que ya existe, aunque no use este kit. Solo necesita que cada edificio traiga `height`. Si además traen `cvegeo`, `roof_color` o `num_floors`, los toma en cuenta.
+
+```sh
+python3 -m pip install numpy 'shapely>=2.1'
+python3 starter/far.py edificios.geojson con-lejos.geojsonseq
+tippecanoe -o ciudad.pmtiles -l buildings -P -Z12 -z15 --no-clipping -y height con-lejos.geojsonseq
+```
+
+Agrega con `-y` las demás propiedades que use tu visor. No hay que cambiarle nada más: desde el zoom 15 MapLibre muestra las casas completas, y más lejos las ligeras. Si tu capa de edificios empieza en el zoom 14, ya puede empezar en el 12 o el 13. Si usas `look.js`, agrega `--near 16` y copia los zooms de `build.sh`: con teselas más chicas se dibuja menos de lo que queda fuera de la pantalla.
+
+En la prueba con 70,610 casas de Guadalajara que solo traían altura, el zoom 14 quedó en la tercera parte de los triángulos y el archivo bajó de 3.1 a 1.8 MB.
+
+**English:** From far away, much of what a phone draws is walls hidden by the house next door. `far.py` joins neighbors of the same block into simple shapes for the distance, starting with those whose roofs have similar colors. Up close every house stays whole. It also works on its own, with any buildings that have `height`, and your viewer needs no changes.
 
 ## 8. Arma una manzana con un comando (opcional)
 
