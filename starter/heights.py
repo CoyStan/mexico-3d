@@ -45,6 +45,12 @@ WALLS = {
     "#edbd5a": 3, "#ede8d1": 3, "#439c9c": 2, "#8c4f35": 2, "#caaaab": 2, "#d6b78f": 2, "#ed5a5a": 2,
     "#edb95a": 2, "#eded5a": 2,
 }
+# Lo mismo, de los 420 edificios de ocho pisos o más que tienen color en el mapa de todo el país. Casi ninguno es
+# amarillo, verde o rosa.
+TOWERS = {
+    "#e8eae9": 84, "#bbb6af": 57, "#c8ccd3": 46, "#c0a087": 46, "#728497": 45, "#ead8b0": 40, "#d18a62": 30,
+    "#ede3ce": 22, "#e7a275": 20, "#95493a": 12, "#27211b": 10, "#dbc4c3": 8,
+}
 ROOFS = {
     "#c26f4a": 68, "#e3cdb0": 32, "#bdbdbd": 28, "#ead7b4": 24, "#ededed": 24, "#a15c3d": 15, "#7e8d9c": 13,
     "#c78a6e": 11, "#d6b78f": 8, "#863333": 5, "#c2704c": 5, "#ccb392": 4, "#e7d6bf": 4, "#7b5b2f": 3,
@@ -416,7 +422,8 @@ with open(target, "w", encoding="utf-8") as output:
         properties, photo = building["properties"], pictured.get(i, {})
         # El mismo edificio sale siempre con los mismos colores.
         luck = random.Random(painted.setdefault(first[i], building["id"]) if i in pieces else building["id"])
-        wall = luck.choices(list(WALLS), WALLS.values())[0]
+        walls = TOWERS if floors[i] >= 8 else WALLS
+        wall = luck.choices(list(walls), walls.values())[0]
         roof = luck.choices(list(ROOFS), ROOFS.values())[0]
         if facade(properties):
             wall = STONE
