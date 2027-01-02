@@ -121,54 +121,74 @@ function ask(open) {
   button.focus()
 }
 
-// Lo que está abierto, de abajo hacia arriba. Cada cosa tiene un paso en el historial.
+// Lo que está abierto, de abajo hacia arriba, y cuántos pasos lleva agregados al historial.
 const shown = []
-// Cuántos pasos había al agregar el último. Si hay más, alguien tocó un enlace de la página, no Atrás.
-let length = 0
-// Cuántos pasos atrás vamos a dar desde aquí, y si el cambio de dirección que sigue es por cerrar algo.
-let leaving = 0
+let steps = 0
+// A cuántos pasos vamos a quedar si estamos quitando alguno, y si falta acomodarlos.
+let going
+let waiting = false
+// Si el cambio de dirección que sigue es por cerrar algo.
 let closing = false
 
-// Al volver a cargar la página ya no hay nada abierto, pero el historial lo recuerda.
-if (globalThis.history?.state?.shown) history.replaceState({ ...history.state, shown: 0 }, '')
+/** Agrega o quita los pasos que hagan falta. Lo que cambia en un mismo instante se cuenta junto. */
+function settle() {
+  waiting = false
+  if (going !== undefined) return
+  for (; steps < shown.length; steps++) {
+    // Cada paso lleva anotado cuántas cosas quedan abiertas al volver a él. Se anota antes de dejarlo, porque hay
+    // ciudades que borran lo que dice el paso actual.
+    history.replaceState({ ...history.state, shown: steps }, '')
+    history.pushState(null, '')
+  }
+  if (steps === shown.length) return
+  going = shown.length
+  history.go(going - steps)
+}
+
+function stay() {
+  closing = true
+  setTimeout(() => { closing = false }, 100)
+}
 
 // Se escucha desde que llega este archivo, y no al abrir algo, para enterarse antes que el mapa.
 globalThis.addEventListener?.('popstate', ({ state }) => {
-  if (!leaving && (!shown.length || history.length > length)) return
-  // Hay ciudades que borran lo que se anota en el historial. Ahí cuenta como un paso.
-  const steps = leaving ? shown.length : state?.shown ?? shown.length - 1
-  leaving = 0
-  closing = true
-  setTimeout(() => { closing = false }, 100)
-  while (shown.length > steps) shown.pop()()
+  if (going !== undefined) {
+    stay()
+    steps = going
+    going = undefined
+    // Mientras tanto se pudo abrir otra cosa.
+    return settle()
+  }
+  // Un paso sin nota no es de aquí: es un enlace de la página.
+  const left = state?.shown ?? shown.length
+  if (shown.length <= left) return
+  stay()
+  steps = left
+  for (const close of shown.splice(left).reverse()) close()
 })
 // Muchas ciudades guardan la vista en la dirección. El paso anterior trae la de antes de abrir la ficha, y MapLibre
 // llevaría el mapa hasta allá. Cerrar algo no debe mover a nadie de lugar.
 globalThis.addEventListener?.('hashchange', event => {
   if (!closing) return
   event.stopImmediatePropagation()
-  history.replaceState(history.state, '', event.oldURL)
+  // Si al cerrarse movió el mapa, la dirección ya es la buena.
+  if (location.href === event.newURL) history.replaceState(history.state, '', event.oldURL)
 })
 
 /**
  * Hace que Atrás cierre una ficha, un panel o un menú. `close` es la función que lo esconde.
  *
  * Regresa otra función. Llámala con true cada vez que se muestre y con false cada vez que se esconda, sin importar
- * cómo. Repetirla no hace nada.
+ * cómo. Repetirla no hace nada, y cambiar una cosa por otra no agrega pasos.
  */
 export function closeWithBack(close) {
   return open => {
     const place = shown.indexOf(close)
-    if (open && place < 0) {
-      shown.push(close)
-      history.pushState({ ...history.state, shown: shown.length }, '')
-      length = history.length
-    }
-    // Si se cerró con Atrás, su paso ya no está.
-    if (open || place < 0) return
-    shown.splice(place, 1)
-    // A veces se cierran varias cosas a la vez. Sus pasos se dan juntos.
-    if (!leaving++) queueMicrotask(() => history.go(-leaving))
+    if (Boolean(open) === place >= 0) return
+    if (open) shown.push(close)
+    else shown.splice(place, 1)
+    if (!waiting) queueMicrotask(settle)
+    waiting = true
   }
 }
 

@@ -41,7 +41,7 @@ async function openPage({ storage = new Map(), entries = [{ state: null, url: 'h
       replaceState: (state, _, url) => { page.entries[page.at] = { state, url: url ?? page.entries[page.at].url } },
       go: by => move(by),
     },
-    location: { reload() { page.reloads++ } },
+    location: { get href() { return page.entries[page.at].url }, reload() { page.reloads++ } },
     sessionStorage: {
       getItem: key => storage.get(key) ?? null,
       setItem: (key, value) => { storage.set(key, value) },
@@ -98,6 +98,7 @@ it('Atrás cierra la ficha y no mueve el mapa', async () => {
   page.hearHash()
   const card = makeCard(page)
   card.show()
+  await sleep(1)
   // El mapa vuela hacia el lugar y su vista queda en la dirección.
   history.replaceState(history.state, '', 'https://ciudad/#v=2')
   await page.back()
@@ -111,46 +112,71 @@ it('cerrarla con su botón no deja un paso de más', async () => {
   page.hearHash()
   const card = makeCard(page)
   card.show()
+  await sleep(1)
   history.replaceState(history.state, '', 'https://ciudad/#v=2')
   card.hide()
   await sleep(20)
   assert.deepEqual([page.at, page.address(), page.heard], [0, 'https://ciudad/#v=2', []])
 })
 
-it('mostrar otra cosa en la misma ficha no agrega otro paso', async () => {
+it('si al cerrarse mueve el mapa, la dirección dice la vista nueva', async () => {
   const page = await openPage()
-  const card = makeCard(page)
-  card.show()
-  card.show()
-  assert.equal(page.at, 1)
+  let back
+  const stop = () => {
+    back(false)
+    history.replaceState(history.state, '', 'https://ciudad/#v=3')
+  }
+  back = page.closeWithBack(stop)
+  back(true)
+  await sleep(1)
+  history.replaceState(history.state, '', 'https://ciudad/#v=2')
   await page.back()
-  assert.equal(card.open, false)
+  assert.equal(page.address(), 'https://ciudad/#v=3')
 })
 
-it('cambiar una ficha por otra en el mismo instante deja abierta la nueva', async () => {
+it('mostrar otra cosa en la misma ficha, o cambiarla por otra, no agrega pasos', async () => {
   const page = await openPage()
   const [first, second] = [makeCard(page), makeCard(page)]
   first.show()
+  first.show()
+  await sleep(1)
   first.hide()
   second.show()
   await sleep(20)
-  assert.deepEqual([first.open, second.open], [false, true])
+  assert.deepEqual([first.open, second.open, page.at, page.entries.length], [false, true, 1, 2])
   await page.back()
-  assert.equal(second.open, false)
+  assert.deepEqual([second.open, page.at], [false, 0])
+})
+
+it('una ficha que se abre mientras se quita el paso de otra se queda abierta', async () => {
+  const page = await openPage()
+  const [first, second] = [makeCard(page), makeCard(page)]
+  first.show()
+  await sleep(1)
+  first.hide()
+  // La ciudad esperó un dato, y el navegador todavía no regresa.
+  await Promise.resolve()
+  second.show()
+  await sleep(20)
+  assert.deepEqual([second.open, page.at], [true, 1])
+  await page.back()
+  assert.deepEqual([second.open, page.at], [false, 0])
 })
 
 it('cierra de una en una, también si la ciudad borra lo que se anota en el historial', async () => {
   for (const wipes of [false, true]) {
     const page = await openPage()
     const [menu, card] = [makeCard(page), makeCard(page)]
-    menu.show()
-    if (wipes) history.replaceState(null, '')
-    card.show()
-    if (wipes) history.replaceState(null, '')
+    for (const thing of [menu, card]) {
+      thing.show()
+      await sleep(1)
+      if (wipes) history.replaceState(null, '')
+    }
     await page.back()
     assert.deepEqual([menu.open, card.open], [true, false])
+    if (wipes) history.replaceState(null, '')
     await page.back()
-    assert.equal(menu.open, false)
+    assert.deepEqual([menu.open, page.at], [false, 0])
   }
 })
 
@@ -160,6 +186,7 @@ it('cerrar dos cosas a la vez quita sus dos pasos', async () => {
   const [menu, card] = [makeCard(page), makeCard(page)]
   menu.show()
   card.show()
+  await sleep(1)
   history.replaceState(history.state, '', 'https://ciudad/#v=2')
   menu.hide()
   card.hide()
@@ -167,25 +194,45 @@ it('cerrar dos cosas a la vez quita sus dos pasos', async () => {
   assert.deepEqual([page.at, page.address(), page.heard], [0, 'https://ciudad/#v=2', []])
 })
 
-it('un enlace dentro de la ficha no la cierra, y sin nada abierto Atrás es el de siempre', async () => {
+it('después de un enlace de la misma página, Atrás regresa de él y luego cierra la ficha', async () => {
+  const page = await openPage({ entries: [{ state: null, url: 'https://otra/' }, { state: null, url: 'https://ciudad/' }] })
+  const card = makeCard(page)
+  card.show()
+  await sleep(1)
+  page.follow('https://ciudad/#creditos')
+  assert.equal(card.open, true)
+  await page.back()
+  assert.deepEqual([card.open, page.at], [true, 2])
+  await page.back()
+  assert.deepEqual([card.open, page.at], [false, 1])
+
+  // Cerrarla con su botón desde ahí tampoco saca a nadie de la ciudad.
+  card.show()
+  await sleep(1)
+  page.follow('https://ciudad/#creditos')
+  card.hide()
+  await sleep(20)
+  assert.ok(page.at > 0, 'sigue en la ciudad')
+})
+
+it('sin nada abierto, Atrás es el de siempre', async () => {
   const page = await openPage({ entries: [{ state: null, url: 'https://ciudad/#v=0' }, { state: null, url: 'https://ciudad/#v=1' }] })
   page.hearHash()
   const card = makeCard(page)
   card.show()
-  page.follow('https://ciudad/#creditos')
-  assert.equal(card.open, true)
+  await sleep(1)
   card.hide()
   await sleep(150)
   page.heard.length = 0
-  page.at = 1
   await page.back()
   assert.deepEqual(page.heard, ['https://ciudad/#v=0'])
 })
 
 it('después de volver a cargar la página, Atrás cierra la siguiente ficha', async () => {
-  const page = await openPage({ entries: [{ state: null, url: 'https://ciudad/' }, { state: { shown: 1 }, url: 'https://ciudad/' }] })
+  const page = await openPage({ entries: [{ state: { shown: 0 }, url: 'https://ciudad/' }, { state: null, url: 'https://ciudad/' }] })
   const card = makeCard(page)
   card.show()
+  await sleep(1)
   await page.back()
   assert.equal(card.open, false)
 })
