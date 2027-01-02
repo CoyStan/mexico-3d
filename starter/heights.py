@@ -293,7 +293,8 @@ for i, building in enumerate(read(source)):
     kinds.append(facade(properties))
     blocks.append(properties.get("cvegeo") or "")
 if not shapes:
-    sys.exit("No hay edificios en esta zona. Revisa las coordenadas")
+    sys.exit("Nadie ha mapeado casas en esta zona. Si las coordenadas están bien, puedes dibujarlas en "
+             "OpenStreetMap: llegarán con otra edición de Overture.")
 shapes, kinds = np.array(shapes), np.array(kinds)
 mapped, floors = np.array(mapped, float), np.array(floors, int)
 

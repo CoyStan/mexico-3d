@@ -28,7 +28,8 @@ NEAR, SQUARE = 400, (300, 40_000)
 
 def read(path):
     with open(path, encoding="utf-8") as lines:
-        return [json.loads(line.lstrip("\x1e")) for line in lines]
+        for line in lines:
+            yield json.loads(line.lstrip("\x1e"))
 
 
 def save(path, content):
@@ -45,24 +46,19 @@ def find_crowd(places):
     return places[(abs(column - x) <= 1) & (abs(row - y) <= 1)].mean(0)
 
 
-def find_own(town, buildings):
-    """Los edificios que están en sus manzanas. La clave de una manzana empieza con la de su pueblo."""
-    return [one for one in buildings if (one["properties"].get("cvegeo") or "").startswith(town["key"])]
-
-
-def find_opening(point, own, buildings, uses):
+def find_opening(point, homes, own, places):
     """Dónde abre el mapa: en la plaza o la iglesia más cercana, o donde hay más casas si nadie las mapeó."""
     scale = np.array([111_320 * math.cos(math.radians(point[1])), 110_574])
-    homes = np.array([shape(house["geometry"]).centroid.coords[0] for house in own or buildings]) * scale
+    homes = (homes[own] if own.any() else homes) * scale
     # El punto del INEGI casi siempre está junto a la plaza, pero a veces no hay casas cerca.
     middle = np.array(point) * scale
     around = homes[np.hypot(*(homes - middle).T) < NEAR]
     if len(around) < 10:
-        if not own:
+        if not own.any():
             print("  El INEGI ubica este pueblo donde casi no hay casas. Revisa que las del mapa sí sean las suyas.")
         around, middle = homes, find_crowd(homes)
     best = NEAR, *find_crowd(around), "donde hay más casas"
-    for one in uses + buildings:
+    for one in places:
         about = one["properties"]
         ground = shapely.transform(shape(one["geometry"]), lambda points: points * scale)
         name = (about.get("names") or {}).get("primary")
@@ -76,15 +72,15 @@ def find_opening(point, own, buildings, uses):
     return [round(part, 6) for part in best[1:3] / scale], best[3]
 
 
-def describe(town, own, where):
+def describe(town, source, where):
     """Compara lo que se encontró con el censo y dice de dónde salieron las alturas."""
-    print(f"{town['name']}: {len(own):,} edificios {where}. "
+    print(f"{town['name']}: {len(source):,} edificios {where}. "
           f"El censo de 2020 contó {town['dwellings']:,} viviendas habitadas.")
-    if len(own) < town["dwellings"]:
+    if len(source) < town["dwellings"]:
         print("  Faltan casas. Si las dibujas en OpenStreetMap, llegarán con otra edición de Overture.")
-    source = Counter(one["properties"]["height_source"] for one in own)
+    total, source = len(source), Counter(source)
     mapped, guessed = source["mapeada"] + source["pisos"], source["supuesta"]
-    print(f"  Alturas: {len(own) - mapped - guessed:,} medidas ({source['inegi']:,} con el INEGI y "
+    print(f"  Alturas: {total - mapped - guessed:,} medidas ({source['inegi']:,} con el INEGI y "
           f"{source['google']:,} con Google), {mapped:,} mapeadas y {guessed:,} supuestas de un piso.")
 
 
@@ -93,12 +89,23 @@ def main():
     config = json.loads((city / "config.json").read_text(encoding="utf-8"))
     page = (city / "index.html").read_text(encoding="utf-8")
     if town := config.get("town"):
-        buildings = read(city / "con-altura.geojsonseq")
-        own = find_own(town, buildings)
-        describe(town, *((own, "en sus manzanas") if "blocks" in config else (buildings, "en su rectángulo")))
+        # De cada edificio queda solo lo necesario, porque una ciudad tiene cientos de miles.
+        places = [use for path in (city / "descargas").glob("land_use*.geojsonseq") for use in read(path)]
+        rows = []
+        for one in read(city / "con-altura.geojsonseq"):
+            about = one["properties"]
+            # La clave de una manzana empieza con la de su pueblo.
+            own = (about.get("cvegeo") or "").startswith(town["key"])
+            rows.append((shape(one["geometry"]).centroid.coords[0], own, about["height_source"]))
+            if about.get("subtype") == "religious":
+                places.append(one)
+        homes, own, source = map(np.array, zip(*rows))
+        if "blocks" in config:
+            describe(town, source[own], "en sus manzanas")
+        else:
+            describe(town, source, "en su rectángulo")
         if "opening" not in config:
-            uses = [use for path in (city / "descargas").glob("land_use*.geojsonseq") for use in read(path)]
-            config["opening"], name = find_opening(town["point"], own, buildings, uses)
+            config["opening"], name = find_opening(town["point"], homes, own, places)
             save(city / "config.json", config)
             print(f"  El mapa abre en: {name}.")
         # Así el nombre se ve también al compartir el enlace.
@@ -108,7 +115,7 @@ def main():
         path = city / "cities" / f"{config['id']}.json"
         draft = json.loads(path.read_text(encoding="utf-8"))
         if not draft["stats"]:
-            stats = {"edificios": f"{len(buildings):,}"} | ({"árboles": f"{trees:,}"} if trees else {})
+            stats = {"edificios": f"{len(homes):,}"} | ({"árboles": f"{trees:,}"} if trees else {})
             save(path, draft | {"center": config["opening"], "stats": stats})
 
     out = city / "publicar"
