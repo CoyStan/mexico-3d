@@ -174,10 +174,16 @@ async function checkGraphics(url, { compare, opening, openTab }) {
     return switches.length
   })
   if (!lost) return { ok: null, reason: 'no aplica, la ciudad no dibuja con WebGL en la página.' }
-  await sleep(1500)
+  await sleep(300)
+  // Cuánto cambia la pantalla cuando falta la ciudad. En una escena oscura o chica es menos que el margen de siempre,
+  // y parecería que volvió.
+  const gone = await compare(before, await photo(tab))
+  const moves = Math.max(...recent)
+  if (gone < 2 * moves + 0.01) return { ok: null, reason: 'sin revisar, casi no se nota cuando falta la ciudad.' }
+  await sleep(1200)
   for (let second = 0; second < 15; second++) {
     await sleep(1000)
-    if (await compare(before, await photo(tab)) < Math.max(...recent) + SAME) return { ok: true }
+    if (await compare(before, await photo(tab)) < Math.min(moves + SAME, gone / 2)) return { ok: true }
   }
   return { ok: false }
 }

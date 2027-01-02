@@ -351,6 +351,26 @@ describe('check_city --visita', { concurrency: 3, timeout: 120_000 }, () => {
     assert.deepEqual([visit.graphics.ok, visit.address.ok, visit.back.ok], [true, true, true])
   })
 
+  it('distingue si una escena oscura y casi vacía vuelve', async () => {
+    const dark = comesBack => ({
+      '/': page(`
+        document.body.style.background = '#000'
+        const gl = paint(city, 'webgl2', 390, 844)
+        const light = () => {
+          gl.enable(gl.SCISSOR_TEST)
+          gl.scissor(130, 360, 130, 130)
+          gl.clearColor(0.9, 0.7, 0.2, 1)
+          gl.clear(gl.COLOR_BUFFER_BIT)
+          points(gl, 1)
+        }
+        light()
+        city.addEventListener('webglcontextlost', event => event.preventDefault())
+        if (${comesBack}) city.addEventListener('webglcontextrestored', light)`),
+    })
+    const answers = await Promise.all([true, false].map(comesBack => check(dark(comesBack), { args: ['--json', '--visita'] })))
+    assert.deepEqual(answers.map(({ visit }) => visit.graphics.ok), [true, false])
+  })
+
   it('encuentra el enlace dentro del menú para compartir y deja que Android cierre un <dialog>', async () => {
     const { text } = await check({
       '/': page(`${CITY}
