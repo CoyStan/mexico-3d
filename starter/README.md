@@ -118,6 +118,8 @@ map.on('load', () => {
 })
 ```
 
+Copia también [visit.js](visit.js). Con una línea, tu ciudad regresa cuando un celular le quita los gráficos, y con otra, Atrás cierra la ficha abierta en lugar de sacar a la persona. Al principio del archivo está cómo usarlo. Sirve con cualquier motor, también en una ciudad que ya existe.
+
 Usa el centro de `config.json` para inspeccionar el resultado. Llama a `tilesUrl` una vez por archivo, también con las calles. Si tu alojamiento usa una CDN, pídele que ignore el parámetro `r` al guardar copias. Publica el visor con créditos visibles, comprueba los enlaces y completa la ficha con cifras verificables. Copia únicamente la ficha al [registro](../cities/) y sigue la [guía de contribución](../CONTRIBUTING.md).
 
 ## 6. Detalla por manzana (opcional)

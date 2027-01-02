@@ -7,13 +7,13 @@
  */
 import { setTimeout as sleep } from 'node:timers/promises'
 
+const FIX = 'https://github.com/CoyStan/mexico-3d/blob/main/starter/visit.js'
 const ADVICE = {
   graphics: {
     label: 'Perder los gráficos',
     yes: 'La ciudad vuelve si el celular le quita los gráficos un momento.',
     no: 'La ciudad no vuelve si el celular le quita los gráficos un momento, como puede pasar al cambiar de app. ' +
-      'Con volver a abrir la página en la misma vista basta: ' +
-      'https://github.com/manuelrdz16/tampico-3d/blob/main/web/src/resguardo.js',
+      'Con volver a abrir la página en la misma vista basta, como hace keepGraphics: ' + FIX,
   },
   address: {
     label: 'Compartir la vista',
@@ -24,7 +24,7 @@ const ADVICE = {
     label: 'Atrás',
     yes: 'Atrás cierra lo que está abierto.',
     no: 'Con una ficha o un panel abierto, Atrás saca de la ciudad. ' +
-      'Agrega un paso con history.pushState al abrirlo y ciérralo en popstate.',
+      'closeWithBack hace que lo cierre: ' + FIX,
   },
 }
 // Un píxel cambió si la suma de sus tres colores se movió más que esto.
@@ -116,10 +116,11 @@ async function checkBack(tab) {
   // Primero toca el mapa, donde casi siempre hay un edificio, y después los botones.
   const { width, height } = tab.screen
   const map = [[0.5, 0.5], [0.35, 0.4], [0.65, 0.6]].map(([x, y]) => ({ x: x * width, y: y * height }))
+  // Una ficha puede tomar el lugar de un panel que ya tenía su paso. Importa que haya uno, no que sea nuevo.
+  const { currentIndex: first } = await history()
   let ok = null
   for (let turn = 0; turn < 15; turn++) {
     const closers = await run(tab, countClosers)
-    const { currentIndex: step } = await history()
     const spot = map[turn] ?? await run(tab, findButton)
     if (!spot) break
     await tap(tab, spot)
@@ -131,7 +132,7 @@ async function checkBack(tab) {
       for (const type of ['keyDown', 'keyUp']) await tab.send('Input.dispatchKeyEvent', { type, key: 'Escape', windowsVirtualKeyCode: 27 })
     } else {
       const { entries, currentIndex } = await history()
-      if (currentIndex === step) return { ok: false }
+      if (currentIndex === first) return { ok: false }
       await tab.send('Page.navigateToHistoryEntry', { entryId: entries[currentIndex - 1].id })
     }
     await sleep(800)
@@ -145,7 +146,8 @@ async function checkBack(tab) {
 async function checkGraphics(url, { compare, opening, openTab }) {
   const tab = await openTab({ alone: true })
   await tab.send('Page.navigate', { url })
-  // Está lista cuando pasa tres segundos casi quieta y ya se parece a la ciudad, no a la pantalla de carga.
+  // Está lista cuando pasa seis segundos casi quieta y ya se parece a la ciudad, no a la pantalla de carga. Con
+  // menos, no da tiempo de que se quite un aviso o se plieguen los créditos, y parecería que la ciudad volvió distinta.
   // Eso lo ve de lejos, con 13 columnas: así no estorban un aviso abierto ni una vista un poco movida.
   let before = await photo(tab)
   let recent = []
@@ -153,9 +155,9 @@ async function checkGraphics(url, { compare, opening, openTab }) {
     if (second === 40) return { ok: null, reason: 'sin revisar, la vista no se quedó quieta.' }
     await sleep(1000)
     const now = await photo(tab)
-    recent = [...recent, await compare(before, now)].slice(-3)
+    recent = [...recent, await compare(before, now)].slice(-6)
     before = now
-    if (recent.length === 3 && Math.max(...recent) < 0.1 && await compare(now, opening, 13) < 0.25) break
+    if (recent.length === 6 && Math.max(...recent) < 0.1 && await compare(now, opening, 13) < 0.25) break
   }
   const lost = await run(tab, () => {
     const switches = [...document.querySelectorAll('canvas')].map(canvas => {
@@ -174,10 +176,16 @@ async function checkGraphics(url, { compare, opening, openTab }) {
     return switches.length
   })
   if (!lost) return { ok: null, reason: 'no aplica, la ciudad no dibuja con WebGL en la página.' }
-  await sleep(1500)
+  await sleep(300)
+  // Cuánto cambia la pantalla cuando falta la ciudad. En una escena oscura o chica es menos que el margen de siempre,
+  // y parecería que volvió.
+  const gone = await compare(before, await photo(tab))
+  const moves = Math.max(...recent)
+  if (gone < 2 * moves + 0.01) return { ok: null, reason: 'sin revisar, casi no se nota cuando falta la ciudad.' }
+  await sleep(1200)
   for (let second = 0; second < 15; second++) {
     await sleep(1000)
-    if (await compare(before, await photo(tab)) < Math.max(...recent) + SAME) return { ok: true }
+    if (await compare(before, await photo(tab)) < Math.min(moves + SAME, gone / 2)) return { ok: true }
   }
   return { ok: false }
 }
