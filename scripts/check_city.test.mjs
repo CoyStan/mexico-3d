@@ -1,5 +1,5 @@
 /**
- * Prueba check_city.mjs con páginas pequeñas de cifras conocidas. Necesita Chrome y tarda menos de un minuto.
+ * Prueba check_city.mjs con páginas pequeñas de cifras conocidas. Necesita Chrome y tarda minuto y medio.
  *
  *   node --test scripts/check_city.test.mjs
  */
@@ -43,6 +43,39 @@ const PAINT = `
 const page = script => `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">
   <link rel="icon" href="data:,"><canvas id="city" style="position:fixed;inset:0;width:390px;height:844px"></canvas>
   <script type="module">${PAINT}${script}</script>`
+// Una ciudad que se mueve con un dedo. `ground` siempre se dibuja, `place` es su monumento.
+const CITY = `
+  const gl = paint(city, 'webgl2', 390, 844)
+  let [x, y] = (new URLSearchParams(location.search).get('v') ?? (location.hash.slice(1) || '0,0')).split(',').map(Number)
+  const box = (left, top, width, height, ...color) => {
+    gl.enable(gl.SCISSOR_TEST)
+    gl.scissor(left + x, 844 - top - height - y, width, height)
+    gl.clearColor(...color, 1)
+    gl.clear(gl.COLOR_BUFFER_BIT)
+  }
+  const ground = () => { for (let i = 0; i < 12; i++) box((i % 3) * 140 - 20, 40 + i * 70, 90, 55, 0.8, 0.4, 0.2); points(gl, 1) }
+  const place = () => box(120, 300, 170, 260, 0.2, 0.4, 0.7)
+  let finger
+  addEventListener('touchstart', ({ touches: [touch] }) => { finger = touch })
+  addEventListener('touchmove', ({ touches: [touch] }) => {
+    x += touch.clientX - finger.clientX
+    y += touch.clientY - finger.clientY
+    finger = touch
+    gl.disable(gl.SCISSOR_TEST)
+    gl.clearColor(1, 1, 1, 1)
+    gl.clear(gl.COLOR_BUFFER_BIT)
+    ground()
+    place()
+  })
+  ground()
+  place()
+  document.body.insertAdjacentHTML('beforeend', '<div style="position:fixed;top:0"><button id="open"></button></div>' +
+    '<dialog id="card" style="top:60px"><button id="close" aria-label="Cerrar">×</button></dialog>')
+  const [open, card, close] = ['open', 'card', 'close'].map(id => document.getElementById(id))
+  open.textContent = 'Catedral'
+  open.onclick = () => card.show()
+  close.onclick = () => card.close()
+`
 const gzip = body => ({ body: gzipSync(body), headers: { 'content-encoding': 'gzip' } })
 
 /** Sirve los archivos, revisa la página y devuelve el informe con los bytes que salieron del servidor. */
@@ -276,5 +309,52 @@ describe('check_city', { concurrency: 5, timeout: 60_000 }, () => {
     const usage = await check({}, { args: ['--otra'] })
     assert.equal(usage.code, 2)
     assert.match(usage.errors, /^Uso: /)
+  })
+})
+
+// Son casos que salieron al revisar 13 ciudades del registro.
+describe('check_city --visita', { concurrency: 3, timeout: 120_000 }, () => {
+  it('nota que vuelve sin su monumento, que no hay enlace y que Atrás no cierra la ficha', async () => {
+    let reports = 0
+    const { code, visit } = await check({
+      '/': page(`${CITY}
+        city.addEventListener('webglcontextlost', event => event.preventDefault())
+        city.addEventListener('webglcontextrestored', ground)
+        open.insertAdjacentHTML('afterend', '<button id="report">Reportar un error en este lugar</button>')
+        document.getElementById('report').onclick = () => fetch('/reports', { method: 'POST' })
+        // Su pantalla de carga dura más que las descargas.
+        document.body.insertAdjacentHTML('beforeend', '<p id="loading" style="position:fixed;inset:0;margin:0;background:#111"></p>')
+        setTimeout(() => document.getElementById('loading').remove(), 12_000)`),
+      '/reports': response => { reports++; response.end() },
+    }, { args: ['--json', '--visita'] })
+    assert.equal(reports, 0, 'ningún botón envía algo')
+    assert.deepEqual([visit.graphics.ok, visit.address.ok, visit.back.ok], [false, null, false])
+    assert.match(visit.address.message, /no aplica/)
+    assert.notEqual(code, 1, 'son sugerencias')
+  })
+
+  it('acepta una ciudad que se vuelve a abrir en la misma vista y usa el historial', async () => {
+    const { visit } = await check({
+      '/': page(`${CITY}
+        city.addEventListener('webglcontextlost', () => setTimeout(() => location.reload(), 500))
+        addEventListener('touchend', () => history.replaceState(history.state, '', '#' + x + ',' + y))
+        open.onclick = () => { history.pushState('card', ''); card.show() }
+        addEventListener('popstate', () => card.close())`),
+    }, { args: ['--json', '--visita'] })
+    assert.deepEqual([visit.graphics.ok, visit.address.ok, visit.back.ok], [true, true, true])
+  })
+
+  it('encuentra el enlace dentro del menú para compartir y deja que Android cierre un <dialog>', async () => {
+    const { text } = await check({
+      '/': page(`${CITY}
+        open.onclick = () => card.showModal()
+        open.insertAdjacentHTML('afterend', '<button id="share">Compartir</button><button id="copy" hidden>Copiar enlace</button>')
+        const [share, copy] = ['share', 'copy'].map(id => document.getElementById(id))
+        share.onclick = () => { copy.hidden = false }
+        copy.onclick = () => navigator.clipboard.writeText('Mira: ' + location.origin + '/?v=' + x + ',' + y)`),
+    }, { args: ['--visita'] })
+    assert.match(text, /- La ciudad no vuelve/)
+    assert.match(text, /- La dirección que se comparte abre la misma vista/)
+    assert.match(text, /- Atrás cierra lo que está abierto/)
   })
 })
