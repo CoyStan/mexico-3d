@@ -146,7 +146,8 @@ async function checkBack(tab) {
 async function checkGraphics(url, { compare, opening, openTab }) {
   const tab = await openTab({ alone: true })
   await tab.send('Page.navigate', { url })
-  // Está lista cuando pasa tres segundos casi quieta y ya se parece a la ciudad, no a la pantalla de carga.
+  // Está lista cuando pasa seis segundos casi quieta y ya se parece a la ciudad, no a la pantalla de carga. Con
+  // menos, no da tiempo de que se quite un aviso o se plieguen los créditos, y parecería que la ciudad volvió distinta.
   // Eso lo ve de lejos, con 13 columnas: así no estorban un aviso abierto ni una vista un poco movida.
   let before = await photo(tab)
   let recent = []
@@ -154,9 +155,9 @@ async function checkGraphics(url, { compare, opening, openTab }) {
     if (second === 40) return { ok: null, reason: 'sin revisar, la vista no se quedó quieta.' }
     await sleep(1000)
     const now = await photo(tab)
-    recent = [...recent, await compare(before, now)].slice(-3)
+    recent = [...recent, await compare(before, now)].slice(-6)
     before = now
-    if (recent.length === 3 && Math.max(...recent) < 0.1 && await compare(now, opening, 13) < 0.25) break
+    if (recent.length === 6 && Math.max(...recent) < 0.1 && await compare(now, opening, 13) < 0.25) break
   }
   const lost = await run(tab, () => {
     const switches = [...document.querySelectorAll('canvas')].map(canvas => {

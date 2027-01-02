@@ -383,6 +383,24 @@ describe('check_city --visita', { concurrency: 3, timeout: 120_000 }, () => {
     assert.deepEqual(answers.map(({ visit }) => visit.graphics.ok), [true, false])
   })
 
+  it('espera a que se quite un aviso que se va solo', async () => {
+    const { visit } = await check({
+      '/': page(`
+        city.insertAdjacentHTML('afterend', '<p id="notice" style="position:fixed;inset:auto 0 0;height:130px;margin:0;background:#fff"></p>')
+        setTimeout(() => document.getElementById('notice').remove(), 5000)
+        const gl = paint(city, 'webgl2', 390, 844)
+        const draw = () => {
+          gl.clearColor(0.8, 0.4, 0.2, 1)
+          gl.clear(gl.COLOR_BUFFER_BIT)
+          points(gl, 1)
+        }
+        draw()
+        city.addEventListener('webglcontextlost', event => event.preventDefault())
+        city.addEventListener('webglcontextrestored', draw)`),
+    }, { args: ['--json', '--visita'] })
+    assert.equal(visit.graphics.ok, true)
+  })
+
   it('encuentra el enlace dentro del menú para compartir y deja que Android cierre un <dialog>', async () => {
     const { text } = await check({
       '/': page(`${CITY}
