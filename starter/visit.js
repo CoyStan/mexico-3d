@@ -81,13 +81,16 @@ export function keepGraphics(target, { save, restore, recovers = false } = {}) {
     if (lost && !document.hidden) timer = setTimeout(() => lost && open(), recovers ? PATIENCE : 0)
   }
 
-  canvas.addEventListener('webglcontextlost', event => {
-    // Sin esto el navegador no los regresa.
-    event.preventDefault()
+  // MapLibre 6 también avisa así cuando un iPhone le cerró sus procesos: rehace el mapa, pero no las capas de Three.js.
+  // De eso el canvas no se entera.
+  const watch = (type, run) => target.on ? target.on(type, run) : canvas.addEventListener(type, run)
+  watch('webglcontextlost', event => {
+    // Sin esto el navegador no los regresa. MapLibre ya lo hace.
+    event.preventDefault?.()
     lost = true
     check()
   })
-  canvas.addEventListener('webglcontextrestored', () => {
+  watch('webglcontextrestored', () => {
     if (recovers) lost = false
   })
   document.addEventListener('visibilitychange', check)
@@ -121,14 +124,17 @@ function ask(open) {
   button.focus()
 }
 
-// Lo que está abierto, de abajo hacia arriba, y cuántos pasos lleva agregados al historial.
+// Lo que está abierto, de abajo hacia arriba, y cuántos pasos lleva agregados al historial. Si la página se volvió a
+// cargar, ya no hay nada abierto pero sus pasos siguen ahí.
 const shown = []
-let steps = 0
+let steps = globalThis.history?.state?.steps ?? 0
 // A cuántos pasos vamos a quedar si estamos quitando alguno, y si falta acomodarlos.
 let going
 let waiting = false
-// Si el cambio de dirección que sigue es por cerrar algo.
-let closing = false
+// Lo que decía el historial al cerrar algo, mientras llega el cambio de dirección que eso provoca.
+let noted
+let timer
+if (steps) queueMicrotask(settle)
 
 /** Agrega o quita los pasos que hagan falta. Lo que cambia en un mismo instante se cuenta junto. */
 function settle() {
@@ -138,7 +144,7 @@ function settle() {
     // Cada paso lleva anotado cuántas cosas quedan abiertas al volver a él. Se anota antes de dejarlo, porque hay
     // ciudades que borran lo que dice el paso actual.
     history.replaceState({ ...history.state, shown: steps }, '')
-    history.pushState(null, '')
+    history.pushState({ steps: steps + 1 }, '')
   }
   if (steps === shown.length) return
   going = shown.length
@@ -146,8 +152,9 @@ function settle() {
 }
 
 function stay() {
-  closing = true
-  setTimeout(() => { closing = false }, 100)
+  noted = history.state
+  clearTimeout(timer)
+  timer = setTimeout(() => { noted = undefined }, 100)
 }
 
 // Se escucha desde que llega este archivo, y no al abrir algo, para enterarse antes que el mapa.
@@ -169,10 +176,10 @@ globalThis.addEventListener?.('popstate', ({ state }) => {
 // Muchas ciudades guardan la vista en la dirección. El paso anterior trae la de antes de abrir la ficha, y MapLibre
 // llevaría el mapa hasta allá. Cerrar algo no debe mover a nadie de lugar.
 globalThis.addEventListener?.('hashchange', event => {
-  if (!closing) return
+  if (noted === undefined) return
   event.stopImmediatePropagation()
-  // Si al cerrarse movió el mapa, la dirección ya es la buena.
-  if (location.href === event.newURL) history.replaceState(history.state, '', event.oldURL)
+  // Si al cerrarse movió el mapa, la dirección ya es la buena. Se sabe porque escribirla cambia también este objeto.
+  if (history.state === noted) history.replaceState(history.state, '', event.oldURL)
 })
 
 /**

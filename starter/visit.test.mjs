@@ -29,7 +29,7 @@ async function openPage({ storage = new Map(), entries = [{ state: null, url: 'h
     if (next.url !== old.url) setTimeout(() => fire(listeners.window, 'hashchange', { oldURL: old.url, newURL: next.url }))
   })
   const add = (state, url) => {
-    page.entries.splice(page.at + 1, Infinity, { state, url: url ?? page.entries[page.at].url })
+    page.entries.splice(page.at + 1, Infinity, { state: structuredClone(state), url: url ?? page.entries[page.at].url })
     page.at++
   }
   const values = {
@@ -38,7 +38,10 @@ async function openPage({ storage = new Map(), entries = [{ state: null, url: 'h
       get state() { return page.entries[page.at].state },
       get length() { return page.entries.length },
       pushState: (state, _, url) => add(state, url),
-      replaceState: (state, _, url) => { page.entries[page.at] = { state, url: url ?? page.entries[page.at].url } },
+      // Como en un navegador, lo que se guarda es una copia.
+      replaceState: (state, _, url) => {
+        page.entries[page.at] = { state: structuredClone(state), url: url ?? page.entries[page.at].url }
+      },
       go: by => move(by),
     },
     location: { get href() { return page.entries[page.at].url }, reload() { page.reloads++ } },
@@ -86,8 +89,9 @@ function makeMap() {
     jumpTo(view) { map.view = view },
     getCenter: () => ({ toArray: () => [-99, 19] }),
     getZoom: () => 16, getPitch: () => 60, getBearing: () => 30,
-    getCanvas: () => ({ addEventListener(type, run) { events[type] = run } }),
-    lose() { events.webglcontextlost({ preventDefault() { map.prevented = true } }) },
+    getCanvas: () => ({}),
+    on(type, run) { events[type] = run },
+    lose() { events.webglcontextlost({}) },
     regain: () => events.webglcontextrestored(),
   }
   return map
@@ -132,6 +136,21 @@ it('si al cerrarse mueve el mapa, la dirección dice la vista nueva', async () =
   history.replaceState(history.state, '', 'https://ciudad/#v=2')
   await page.back()
   assert.equal(page.address(), 'https://ciudad/#v=3')
+})
+
+it('también si la vista nueva es la misma de antes de abrirla', async () => {
+  const page = await openPage()
+  let back
+  const stop = () => {
+    back(false)
+    history.replaceState(history.state, '', 'https://ciudad/#v=1')
+  }
+  back = page.closeWithBack(stop)
+  back(true)
+  await sleep(1)
+  history.replaceState(history.state, '', 'https://ciudad/#recorrido')
+  await page.back()
+  assert.equal(page.address(), 'https://ciudad/#v=1')
 })
 
 it('mostrar otra cosa en la misma ficha, o cambiarla por otra, no agrega pasos', async () => {
@@ -228,6 +247,25 @@ it('sin nada abierto, Atrás es el de siempre', async () => {
   assert.deepEqual(page.heard, ['https://ciudad/#v=0'])
 })
 
+it('si la página se vuelve a cargar con algo abierto, no le sobran pasos ni se mueve el mapa', async () => {
+  const first = await openPage()
+  const [menu, open] = [makeCard(first), makeCard(first)]
+  menu.show()
+  open.show()
+  await sleep(1)
+  history.replaceState(history.state, '', 'https://ciudad/#v=2')
+
+  const page = await openPage({ entries: first.entries })
+  page.hearHash()
+  await sleep(20)
+  assert.deepEqual([page.at, page.address(), page.heard], [0, 'https://ciudad/#v=2', []])
+  const card = makeCard(page)
+  card.show()
+  await sleep(1)
+  await page.back()
+  assert.deepEqual([card.open, page.at], [false, 0])
+})
+
 it('después de volver a cargar la página, Atrás cierra la siguiente ficha', async () => {
   const page = await openPage({ entries: [{ state: { shown: 0 }, url: 'https://ciudad/' }, { state: null, url: 'https://ciudad/' }] })
   const card = makeCard(page)
@@ -243,7 +281,7 @@ it('abre la ciudad en la misma vista si pierde los gráficos', async () => {
   assert.equal(page.keepGraphics(map), false)
   map.lose()
   await sleep(5)
-  assert.deepEqual([map.prevented, page.reloads], [true, 1])
+  assert.equal(page.reloads, 1)
 
   const next = await openPage({ storage: page.storage })
   const again = makeMap()
@@ -303,8 +341,10 @@ it('otro motor dice cómo guardar su vista', async () => {
   const events = {}
   const canvas = { addEventListener(type, run) { events[type] = run } }
   page.keepGraphics(canvas, { save: () => [1, 2, 3], restore() {} })
-  events.webglcontextlost({ preventDefault() {} })
+  let prevented = false
+  events.webglcontextlost({ preventDefault() { prevented = true } })
   await sleep(5)
+  assert.deepEqual([prevented, page.reloads], [true, 1])
   let view
   const next = await openPage({ storage: page.storage })
   assert.equal(next.keepGraphics(canvas, { save: () => [], restore: saved => { view = saved } }), true)
