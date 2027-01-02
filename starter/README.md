@@ -26,7 +26,7 @@ Al terminar, `build.sh` te dice:
 - Dónde abre el mapa: en la plaza o la iglesia, si alguien las mapeó, o donde hay más casas. Para cambiarlo, edita `opening` en `config.json` y repite `python3 starter/publish.py work/real-de-catorce`.
 - Si el INEGI ubica tu pueblo lejos de las casas, como pasa en algunos caseríos. Entonces dale su rectángulo con `--bbox`.
 
-Donde el INEGI no dibujó manzanas, como en muchos caseríos, las calles quedan sin banquetas.
+Donde el INEGI no dibujó manzanas, como en muchos caseríos, las calles quedan sin banquetas. Los ríos que en OpenStreetMap son solo una línea se dibujan de 12 m, aunque sean más anchos.
 
 ### Publícalo gratis
 

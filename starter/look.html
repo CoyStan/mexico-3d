@@ -29,7 +29,7 @@
 // look.js necesita exactamente esta versión de MapLibre.
 import * as maplibregl from 'https://unpkg.com/maplibre-gl@6.23.1/dist/maplibre-gl.mjs'
 import { savingPower, slowDevice } from './device.js'
-import { addLook } from './look.js'
+import { addLook, SUN } from './look.js'
 import { addTrees } from './trees.js'
 
 const read = async file => (await fetch(file)).json()
@@ -130,6 +130,21 @@ map.on('load', () => {
     streets: { source: 'calles', layer: 'calles' },
     power,
   })
+  if (city.terrain) {
+    // Sin casas ni árboles, un cerro del color del suelo no se distingue. El sol le da por el mismo lado que a las
+    // casas.
+    map.addLayer({
+      id: 'laderas', type: 'hillshade', source: 'relieve',
+      paint: {
+        'hillshade-illumination-anchor': 'map',
+        'hillshade-illumination-direction': SUN.azimuth,
+        'hillshade-exaggeration': 0.35,
+        'hillshade-shadow-color': '#4b4636',
+        'hillshade-highlight-color': '#fff3d6',
+        'hillshade-accent-color': '#6b6450',
+      },
+    }, 'guarniciones')
+  }
   const setTreePower = trees && addTrees(map, { folder: 'arboles/', tiles: trees.tiles, power })
   // Una manzana con modelo lo muestra de cerca. Three.js se descarga hasta que hace falta.
   map.once('idle', async () => {

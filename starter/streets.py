@@ -33,8 +33,10 @@ from shapely.ops import substring
 PIECE, BORDER = 1500, 120
 # Las manzanas se acomodan por zonas de este tamaño, y se mueven cuando mucho estos metros.
 ZONE, FARTHEST = 700, 12
-# El agua y el monte siguen más allá del rectángulo, para que el mar no termine de golpe.
-AROUND = 2000
+# El monte sigue más allá del rectángulo, y el mar hasta el horizonte, para que no terminen de golpe.
+AROUND, HORIZON = 2000, 12_000
+# Muchos ríos vienen como una línea, porque nadie ha mapeado sus orillas. Se dibujan de este ancho.
+RIVER = 12
 SIDEWALK, CORNER = 1.5, 2.5
 # La banqueta que rodea a una casa que se sale de su manzana.
 ROOM = 1
@@ -257,8 +259,10 @@ with ThreadPoolExecutor() as pool:
     roads, uses, water, cover = pool.map(read_overture, ("segment", "land_use", "water", "land_cover"))
 parks = [ground for ground, about in uses if about["class"] in ("park", "garden", "grass")]
 # Overture entrega el mar completo, hasta muy lejos.
-surroundings = area.buffer(AROUND, join_style="mitre")
-water = overlap(join([ground.buffer(0) for ground, _ in water]), surroundings)
+surroundings, horizon = (area.buffer(metres, join_style="mitre") for metres in (AROUND, HORIZON))
+rivers = [ground.buffer(RIVER / 2) for ground, about in water
+          if about["class"] == "river" and not about.get("is_intermittent") and not ground.area]
+water = overlap(join([*rivers, *(ground.buffer(0) for ground, _ in water)]), horizon)
 # Las clases de suelo se enciman: un claro viene dibujado sobre el bosque que lo rodea.
 # Las que son para mapas de lejos repiten lo mismo a grandes rasgos.
 cover = [(ground.buffer(0), about["subtype"]) for ground, about in cover

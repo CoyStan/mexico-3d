@@ -22,6 +22,8 @@ import shapely
 from pyproj import Transformer
 from rasterio.features import rasterize
 from rasterio.transform import from_origin
+from rasterio.vrt import WarpedVRT
+from rasterio.warp import transform_bounds
 from rasterio.windows import from_bounds
 from shapely.geometry import shape
 
@@ -121,23 +123,34 @@ def list_google(zone):
     return files
 
 
-def get_google(name, zone, left, top):
+def get_google(name, zone, left, top, beside):
     """La altura que calculó Google en una parte, cada 2 m. Su detalle real es de unos 4 m."""
     def shared(file):
-        width = min(file[2], left + SIDE) - max(file[0], left)
-        height = min(file[3], top) - max(file[1], top - SIDE)
+        width = min(file[2], box[2]) - max(file[0], box[0])
+        height = min(file[3], box[3]) - max(file[1], box[1])
         return max(0, width) * max(0, height)
 
+    place = box = left, top - SIDE, left + SIDE, top
     heights = np.full((SIDE // 2, SIDE // 2), np.nan)
     pending = np.full(heights.shape, True)
     # Los archivos se enciman y ahí dicen lo mismo. Casi siempre basta con el que cubre más.
-    for file in sorted(filter(shared, google_files[zone].result()), key=shared, reverse=True):
+    nearest = sorted(filter(shared, google_files[zone].result()), key=shared, reverse=True)
+    files = [(zone, *file) for file in nearest]
+    if beside != zone:
+        box = transform_bounds(zone, beside, *place)
+        files += [(beside, *file) for file in filter(shared, google_files[beside].result())]
+    for grid, *_, address in files:
         if not pending.any():
             break
-        with rasterio.Env(**PATIENCE), rasterio.open(file[4]) as source:
-            window = from_bounds(left, top - SIDE, left + SIDE, top, source.transform)
-            high, presence = source.read((2, 3), window=window, boundless=True, fill_value=-1,
-                                         out_shape=(2, *heights.shape))
+        with rasterio.Env(**PATIENCE), rasterio.open(address) as source:
+            if grid == zone:
+                window = from_bounds(*place, source.transform)
+                high, presence = source.read((2, 3), window=window, boundless=True, fill_value=-1,
+                                             out_shape=(2, *heights.shape))
+            else:
+                with WarpedVRT(source, crs=zone, transform=from_origin(left, top, 2, 2), width=SIDE // 2,
+                               height=SIDE // 2, nodata=-1) as turned:
+                    high, presence = turned.read((2, 3))
         # Google recomienda tomar como edificio lo que pasa de 0.34.
         heights = np.where(pending & (presence >= .34), high, heights)
         pending &= presence < 0
@@ -295,13 +308,17 @@ for lng, lat in (cells + .5) / PARTS_PER_DEGREE:
     left, top = round(x / 10) * 10 - SIDE // 2, round(y / 10) * 10 + SIDE // 2
     from_inegi, from_google = f"inegi-{key}", f"google-{zone}-{left}-{top}"
     sheets[from_inegi] = get_inegi, from_inegi, key
-    squares[from_google] = get_google, from_google, zone, left, top
+    # En la orilla de una zona, a veces Google solo lo tiene en la de junto. Pasa en 323 pueblos, casi todos de
+    # Oaxaca y Veracruz.
+    east = (lng + 180) % 6
+    beside = zone + int(east > 5.7) - int(east < .3)
+    squares[from_google] = get_google, from_google, zone, left, top, beside
     parts.append((from_inegi, from_google, zone, left, top))
 tasks = [task for name, task in (sheets | squares).items() if not (downloads / f"{name}.tif").exists()]
 if tasks:
     print(f"Descargando alturas: {len(tasks)} archivos")
     with ThreadPoolExecutor(8) as pool:
-        zones = {task[2] for task in tasks if task[0] == get_google}
+        zones = {zone for task in tasks if task[0] == get_google for zone in (task[2], task[5])}
         google_files = {zone: pool.submit(list_google, zone) for zone in zones}
         problems = [problem for problem in pool.map(fetch, tasks) if problem]
     if problems:
@@ -328,6 +345,9 @@ for number, (from_inegi, from_google, zone, left, top) in enumerate(parts):
 
 # ---- 4. Elige la altura y cuenta los pisos
 
+# Junto a una barranca, Google a veces ve una torre en una casita. En Acapulco le salen 17 de más de 12 m y más
+# del doble de altas que de anchas, y el INEGI mide mucho menos en 16. Ahí Google no cuenta.
+satellite[(satellite > 12) & (satellite > 2 * np.sqrt(area))] = 0
 inegi_storey, google_storey = storey(survey, 3.5), storey(satellite, 3.7)
 # En algunas ciudades un piso le mide al INEGI menos de 2.8 m. Ahí sus alturas se quedan cortas.
 survey *= max(1, 2.8 / inegi_storey)
