@@ -89,6 +89,8 @@ El detalle alto empieza en el nivel 3, cuando un vecino reconocería su casa des
 
 El [starter](starter/README.md#6-detalla-por-manzana-opcional) anota las claves y trae el código que cambia las cajas por el modelo.
 
+También [arma una manzana con un comando](starter/README.md#8-arma-una-manzana-con-un-comando-opcional), hasta el nivel 2. Para llegar al 3 con fotos, sigue [Fachadas de verdad](docs/fachadas.md).
+
 ---
 
 ## English
@@ -168,3 +170,5 @@ High detail starts at level 3, when a neighbor would recognize their house from 
 - **Load detail only up close.** On a phone, a one-meter window is about 5 pixels wide at 250 meters from the camera. Farther away it can hardly be told from a box. A slow phone, or one saving battery, keeps the boxes.
 
 The [starter](starter/README.md#6-detalla-por-manzana-opcional) tags the keys and includes the code that swaps the boxes for the model.
+
+It also [builds a block with one command](starter/README.md#8-arma-una-manzana-con-un-comando-opcional), up to level 2. To reach level 3 from photos, follow [Real fronts](docs/fachadas.md#real-fronts).

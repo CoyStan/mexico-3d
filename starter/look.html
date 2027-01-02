@@ -11,6 +11,14 @@
 </style>
 <div id="map"></div>
 <script src="https://unpkg.com/pmtiles@4.5.0/dist/pmtiles.js"></script>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.180.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.180.0/examples/jsm/"
+  }
+}
+</script>
 <script type="module">
 // look.js necesita exactamente esta versión de MapLibre.
 import * as maplibregl from 'https://unpkg.com/maplibre-gl@6.23.1/dist/maplibre-gl.mjs'
@@ -78,8 +86,17 @@ const map = new maplibregl.Map({
   style: { version: 8, sources: {}, layers: [] },
 })
 map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }))
+// Para usarlo desde la consola, como en la sección 6 del README.
+window.map = map
 
 map.on('load', () => {
+  if (city.terrain) {
+    // MapLibre pide estas direcciones desde otro archivo, así que van completas.
+    const home = new URL('.', location.href).href
+    const tiles = city.terrain.tiles.map(tile => tile.includes('://') ? tile : home + tile)
+    map.addSource('relieve', { type: 'raster-dem', ...city.terrain, tiles })
+    map.setTerrain({ source: 'relieve' })
+  }
   map.addSource('edificios', { type: 'vector', url: tilesUrl(city.tiles), promoteId: 'cvegeo' })
   map.addSource('calles', { type: 'vector', url: tilesUrl(city.streets) })
   const setPower = addLook(map, {
@@ -88,6 +105,12 @@ map.on('load', () => {
     power,
   })
   const setTreePower = trees && addTrees(map, { folder: 'arboles/', tiles: trees.tiles, power })
+  // Una manzana con modelo lo muestra de cerca. Three.js se descarga hasta que hace falta.
+  map.once('idle', async () => {
+    const { addBlocks } = await import('./blocks.js')
+    const { blockLook } = await import('./block-look.js')
+    addBlocks(map, 'volumen', { material: blockLook(map) })
+  })
   // El ahorro de batería puede empezar a media visita.
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) return

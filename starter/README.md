@@ -179,6 +179,38 @@ El lugar y la altura de cada árbol, y el ancho de su copa, se calcularon con im
 
 `look.js` agrega líneas al shader de MapLibre, así que necesita exactamente la versión 6.23.1. Con otra quedan las cajas lisas y la consola lo dice. En un equipo lento o que ahorra batería, `device.js` lo reconoce y quedan los colores, los techos, la luz y unos árboles más sencillos.
 
-Los modelos por manzana de la sección 6 funcionan encima. Si tu ciudad tiene relieve, agrega a la página la fuente de la sección 4. Deja visibles los créditos que ya trae.
+La página ya muestra los modelos por manzana de la sección 6. Si tu ciudad tiene relieve, agrega sus teselas a `config.json`, con la ruta desde esa carpeta o la dirección completa. `maxzoom` es su último nivel:
 
-**English:** Generate a local working folder, build Overture building tiles, add OSM streets and national or global elevation, then publish your viewer and contribute its metadata. Block-by-block detail is optional: `--blocks` tags each building with its official block, and `blocks.js` swaps boxes for models up close. `--look` adds measured heights, colors, streets and trees from open data, plus a ready page that draws windows, light and shadows on the same boxes. Where each tree stands and how tall it is comes from satellite imagery, whose date the page shows. Its shape, color and kind are generated.
+```json
+"terrain": {"tiles": ["relieve/{z}/{x}/{y}.png"], "encoding": "terrarium", "tileSize": 256, "maxzoom": 14}
+```
+
+Deja visibles los créditos que ya trae.
+
+## 8. Arma una manzana con un comando (opcional)
+
+Con la ciudad de la sección 7 lista, esto arma el modelo de una manzana para verla desde la banqueta. Necesita [Node.js](https://nodejs.org) 22, y la primera línea se corre una sola vez:
+
+```sh
+npm install --prefix starter
+python3 starter/block.py work/acapulco 1200100012844022
+npx serve work/acapulco
+```
+
+Para conocer la clave de otra manzana, el clic de la sección 6 también funciona en la consola de esta página.
+
+[block.py](block.py) parte de la altura, los colores y las ventanas que ya tienen las cajas, así que casi nada cambia de lugar cuando llega el modelo. Le agrega lo que una caja no puede: puertas y ventanas hundidas, balcones, rejas, pretiles, tinacos, y cortinas donde el INEGI registra un negocio. La primera vez descarga el Censo 2020 y el DENUE de tu estado, que en Guerrero son 24 MB. Después tarda unos segundos.
+
+En `manzanas/<clave>/` quedan:
+
+- `lod0.glb`, `lod1.glb` y `manifest.json`, que son el modelo, con licencia CC BY 4.0.
+- `manzana.json`, con la descripción de cada casa. Lo inventado dice `"fuente": "generado"`. En `autor` puedes poner tu nombre.
+- `plano.svg`, un plano con el número de cada casa y de sus lados a la calle.
+
+Si ya tienes un visor con `look.js`, copia también [block-look.js](block-look.js) y llama a `addBlocks(map, 'volumen', { material: blockLook(map) })`, para que el modelo tenga la misma luz que las cajas.
+
+`block.py` también anota la manzana en `manzanas.json`, con nivel 2 porque sus ventanas siguen siendo inventadas. Para poner las de verdad a partir de una foto, sigue [Fachadas de verdad](../docs/fachadas.md).
+
+Agrega a tus créditos «Fuente: INEGI, Censo de Población y Vivienda 2020 y DENUE».
+
+**English:** Generate a local working folder, build Overture building tiles, add OSM streets and national or global elevation, then publish your viewer and contribute its metadata. Block-by-block detail is optional: `--blocks` tags each building with its official block, and `blocks.js` swaps boxes for models up close. `--look` adds measured heights, colors, streets and trees from open data, plus a ready page that draws windows, light and shadows on the same boxes. Where each tree stands and how tall it is comes from satellite imagery, whose date the page shows. Its shape, color and kind are generated. `block.py` then models a whole block with one command, and [Real fronts](../docs/fachadas.md#real-fronts) explains how to replace its made-up windows with the ones in a photo.
