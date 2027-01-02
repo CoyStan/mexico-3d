@@ -57,15 +57,15 @@ Lo que más ayuda, con código abierto de ciudades del registro:
 - **Junta en una malla lo que comparte material** dentro de cada zona y usa instancias para árboles y postes. Menos mallas son menos llamadas de dibujo.
 - **Elige el detalle por el tamaño en pantalla.** [Morelos](https://github.com/LuvazAng/mexico-3d/blob/main/web/public/morelos/ciudad.js) cambia al modelo detallado según cuántos píxeles ocupa un metro.
 - **Baja la calidad si el equipo no alcanza.** [Tampico](https://github.com/manuelrdz16/tampico-3d/blob/main/web/src/calidad.js) mide los cuadros y reduce primero la resolución.
-- **Dibuja solo cuando algo cambia.** En una capa propia de MapLibre, llama a `triggerRepaint` cuando haya un cambio y no en cada cuadro.
+- **Dibuja solo cuando algo cambia.** En una capa propia de MapLibre, llama a `triggerRepaint` cuando haya un cambio y no en cada cuadro. Si tu ciudad tiene tráfico y letreros, MapLibre 5 dibuja casi el doble de lo que pides. `calmWhenStill`, de [visit.js](starter/visit.js), lo evita.
 
 Y para que la visita salga bien:
 
-- **Prepárate para perder los gráficos.** Al cambiar de app, un celular puede quitarle WebGL a tu página. MapLibre rehace sus capas, pero no una capa propia de Three.js. [Tampico](https://github.com/manuelrdz16/tampico-3d/blob/main/web/src/resguardo.js) vuelve a abrir la página en la misma vista, a lo más una vez cada cinco minutos.
+- **Prepárate para perder los gráficos.** Al cambiar de app, un celular puede quitarle WebGL a tu página. MapLibre rehace sus capas, pero no una capa propia de Three.js. Con `keepGraphics`, de [visit.js](starter/visit.js), la ciudad se abre otra vez en la misma vista. La idea viene de [Tampico](https://github.com/manuelrdz16/tampico-3d/blob/main/web/src/resguardo.js).
 - **Muestra una imagen mientras carga.** Basta una captura de la vista inicial, de 35 a 100 KB. También sirve cuando el navegador no tiene WebGL.
 - **Pide primero el monumento elegido.** Pide su modelo cuando lo tocan, antes del vuelo. En pruebas con 4G, la espera bajó entre 40 y 70 % en cinco ciudades.
 - **Llega de frente y por encima de la ficha.** Guarda hacia dónde mira cada fachada y pasa el alto de la ficha a `flyTo` como `padding`.
-- **Guarda la vista en la dirección y deja que Atrás cierre la ficha.** Así se puede compartir un lugar, y Atrás no saca a nadie de tu ciudad. En MapLibre, la vista se guarda con la opción `hash: 'v'`.
+- **Guarda la vista en la dirección y deja que Atrás cierre la ficha.** Así se puede compartir un lugar, y Atrás no saca a nadie de tu ciudad. En MapLibre, la vista se guarda con la opción `hash: 'v'`. Para Atrás usa `closeWithBack`, de [visit.js](starter/visit.js).
 - **Que los pines no se encimen.** Si dos quedan a menos de 22 píxeles, júntalos en uno que muestre la lista, como hace [el portal](web/src/map.ts). Con el dedo es fácil tocar el que no era.
 - **Si falla una descarga, pídela otra vez.** Espera unos segundos entre intentos, por ejemplo 4 y luego 15. No la pidas en cada cuadro.
 
@@ -161,15 +161,15 @@ What helps most, with open code from cities in the registry:
 - **Merge what shares a material** into one mesh per area, and use instances for trees and posts. Fewer meshes mean fewer draw calls.
 - **Choose detail by size on screen.** [Morelos](https://github.com/LuvazAng/mexico-3d/blob/main/web/public/morelos/ciudad.js) switches to the detailed model by how many pixels a metre covers.
 - **Lower the quality when the device can't keep up.** [Tampico](https://github.com/manuelrdz16/tampico-3d/blob/main/web/src/calidad.js) times its frames and reduces resolution first.
-- **Draw only when something changes.** In a custom MapLibre layer, call `triggerRepaint` on a change, not on every frame.
+- **Draw only when something changes.** In a custom MapLibre layer, call `triggerRepaint` on a change, not on every frame. If your city has traffic and labels, MapLibre 5 draws almost twice what you ask for. `calmWhenStill`, from [visit.js](starter/visit.js), prevents it.
 
 And for the visit to go well:
 
-- **Be ready to lose the graphics.** When someone switches apps, a phone can take WebGL away from your page. MapLibre rebuilds its layers, but not a Three.js layer of your own. [Tampico](https://github.com/manuelrdz16/tampico-3d/blob/main/web/src/resguardo.js) opens the page again at the same view, at most once every five minutes.
+- **Be ready to lose the graphics.** When someone switches apps, a phone can take WebGL away from your page. MapLibre rebuilds its layers, but not a Three.js layer of your own. With `keepGraphics`, from [visit.js](starter/visit.js), the city opens again at the same view. The idea comes from [Tampico](https://github.com/manuelrdz16/tampico-3d/blob/main/web/src/resguardo.js).
 - **Show a picture while loading.** A capture of the opening view is enough, 35 to 100 KB. It also helps when a browser has no WebGL.
 - **Ask for the chosen landmark first.** Request its model at the tap, before the flight. In tests on 4G, the wait dropped by 40 to 70% in five cities.
 - **Arrive at its front, and above the card.** Store which way each façade looks, and pass the card's height to `flyTo` as `padding`.
-- **Keep the view in the address, and let Back close the card.** People can then share a place, and Back doesn't take anyone out of your city. In MapLibre, the option `hash: 'v'` stores the view.
+- **Keep the view in the address, and let Back close the card.** People can then share a place, and Back doesn't take anyone out of your city. In MapLibre, the option `hash: 'v'` stores the view. For Back, use `closeWithBack`, from [visit.js](starter/visit.js).
 - **Keep pins from overlapping.** If two are less than 22 pixels apart, join them into one that shows the list, as [the portal](web/src/map.ts) does. With a finger it's easy to tap the wrong one.
 - **If a download fails, ask again.** Wait a few seconds between tries, for example 4 and then 15. Don't ask on every frame.
 

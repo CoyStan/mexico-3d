@@ -161,7 +161,12 @@ describe('check_city', { concurrency: 5, timeout: 60_000 }, () => {
           setTimeout(() => points(gl, 1))
         })
         for (const file of ['/heavy.glb', '/plain.json', '/random.bin']) fetch(file)
-        for (const from of [0, 1000, 2000]) fetch('/city.pmtiles', { headers: { range: 'bytes=' + from + '-' + (from + 999) } })
+        for (const from of [0, 1000, 2000]) {
+          const headers = { range: 'bytes=' + from + '-' + (from + 999) }
+          fetch('/city.pmtiles', { headers })
+          // Estos no hacen fila, así que no hay nada que arreglar.
+          fetch('/parallel.pmtiles', { headers, cache: 'no-store' })
+        }
       `),
       '/worker.js': { body: `${PAINT} onmessage = ({ data }) => {
         const gl = paint(data, 'webgl', 300, 150)
@@ -172,6 +177,7 @@ describe('check_city', { concurrency: 5, timeout: 60_000 }, () => {
       '/plain.json': { body: JSON.stringify(Array.from({ length: 20_000 }, (_, id) => ({ id }))) },
       '/random.bin': { body: randomBytes(4_600_000) },
       '/city.pmtiles': { body: randomBytes(3000) },
+      '/parallel.pmtiles': { body: randomBytes(3000) },
     })
     assert.equal(code, 1)
     assert.deepEqual(verdicts(checks), [false, false, false, false])
@@ -179,6 +185,7 @@ describe('check_city', { concurrency: 5, timeout: 60_000 }, () => {
     assert.equal(checks.drawCallsPerFrame.value, 200 + 60 + 30 + 1 + 10)
     assert.ok(checks.idleFramesPerSecond.value > 45, `${checks.idleFramesPerSecond.value} cuadros por segundo`)
     assert.deepEqual(hints.map(({ id, files }) => [id, files.length]), [['shared-range-address', 1], ['heavy-model', 1], ['uncompressed', 1]])
+    assert.match(hints[0].files[0], /city\.pmtiles$/)
     assert.match(hints[2].files[0], /plain\.json$/)
   })
 

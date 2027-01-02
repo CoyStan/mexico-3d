@@ -7,13 +7,13 @@
  */
 import { setTimeout as sleep } from 'node:timers/promises'
 
+const FIX = 'https://github.com/CoyStan/mexico-3d/blob/main/starter/visit.js'
 const ADVICE = {
   graphics: {
     label: 'Perder los gráficos',
     yes: 'La ciudad vuelve si el celular le quita los gráficos un momento.',
     no: 'La ciudad no vuelve si el celular le quita los gráficos un momento, como puede pasar al cambiar de app. ' +
-      'Con volver a abrir la página en la misma vista basta: ' +
-      'https://github.com/manuelrdz16/tampico-3d/blob/main/web/src/resguardo.js',
+      'Con volver a abrir la página en la misma vista basta, como hace keepGraphics: ' + FIX,
   },
   address: {
     label: 'Compartir la vista',
@@ -24,7 +24,7 @@ const ADVICE = {
     label: 'Atrás',
     yes: 'Atrás cierra lo que está abierto.',
     no: 'Con una ficha o un panel abierto, Atrás saca de la ciudad. ' +
-      'Agrega un paso con history.pushState al abrirlo y ciérralo en popstate.',
+      'closeWithBack hace que lo cierre: ' + FIX,
   },
 }
 // Un píxel cambió si la suma de sus tres colores se movió más que esto.

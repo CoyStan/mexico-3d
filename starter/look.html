@@ -25,6 +25,7 @@ import * as maplibregl from 'https://unpkg.com/maplibre-gl@6.23.1/dist/maplibre-
 import { savingPower, slowDevice } from './device.js'
 import { addLook } from './look.js'
 import { addTrees } from './trees.js'
+import { keepGraphics } from './visit.js'
 
 const read = async file => (await fetch(file)).json()
 const [city, trees] = await Promise.all([
@@ -88,6 +89,13 @@ const map = new maplibregl.Map({
   style: { version: 8, sources: {}, layers: [] },
 })
 map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }))
+// La ciudad se rehace sola cuando regresan los gráficos. Si no regresan, se abre otra vez.
+keepGraphics(map, { recovers: true })
+// En un celular los créditos tapan la cuarta parte de la ciudad. OpenStreetMap permite plegarlos a los 5 segundos.
+// El botón ⓘ los abre otra vez.
+setTimeout(() => {
+  document.querySelector('.maplibregl-compact-show')?.classList.remove('maplibregl-compact-show')
+}, 5000)
 // Para usarlo desde la consola, como en la sección 6 del README.
 window.map = map
 

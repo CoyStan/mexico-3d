@@ -215,12 +215,16 @@ function openBrowser({ unsafeGpu = false } = {}) {
 
 /** Anota cada solicitud de la página, sus iframes y sus workers. */
 function watchNetwork(events) {
-  const network = { requests: new Map(), active: Date.now() }
+  const network = { requests: new Map(), uncached: new Set(), active: Date.now() }
   events.on('Network.requestWillBeSent', ({ requestId, request: { url, headers } }, session) => {
     if (/^(blob|data):/.test(url)) return
     const range = Object.entries(headers).find(([name]) => name.toLowerCase() === 'range')?.[1]
-    network.requests.set(requestId, { url, range, session, waiting: true, bytes: 0, size: 0 })
+    network.requests.set(requestId, { id: requestId, url, range, session, waiting: true, bytes: 0, size: 0 })
     network.active = Date.now()
+  })
+  // Este aviso puede llegar antes que el de arriba.
+  events.on('Network.requestWillBeSentExtraInfo', ({ requestId, headers }) => {
+    if (headers.Pragma === 'no-cache') network.uncached.add(requestId)
   })
   const on = (name, update) => events.on('Network.' + name, (params, session) => {
     const request = network.requests.get(params.requestId)
@@ -418,7 +422,7 @@ async function measure(url, browser, withVisit) {
   }
 
   const passes = Object.values(checks).map(({ pass }) => pass)
-  const hints = await findHints(files, evaluate)
+  const hints = await findHints(files, network.uncached, evaluate)
   return {
     url,
     pass: passes.includes(false) ? false : passes.includes(null) ? null : true,
@@ -478,7 +482,7 @@ const weigh = files => files.reduce((sum, { bytes }) => sum + bytes, 0)
 const withoutQuery = address => new URL(address).origin + new URL(address).pathname
 const inKB = bytes => `${Math.round(bytes / 1000).toLocaleString('en-US')} KB`
 
-async function findHints(files, evaluate) {
+async function findHints(files, uncached, evaluate) {
   const hints = []
   const add = (id, found, describe, problem, fix) => {
     if (!found.length) return
@@ -487,7 +491,8 @@ async function findHints(files, evaluate) {
     hints.push({ id, files: found.map(({ url }) => withoutQuery(url)), message: `${problem}: ${list}${more}. ${fix}` })
   }
 
-  const ranges = files.filter(({ url, range }) => range && /\.pmtiles$/i.test(withoutQuery(url)))
+  // Con cache: 'no-store' o 'reload', Chrome los pide a la vez aunque compartan dirección.
+  const ranges = files.filter(({ id, url, range }) => range && /\.pmtiles$/i.test(withoutQuery(url)) && !uncached.has(id))
   add('shared-range-address',
     [...Map.groupBy(ranges, ({ url }) => url)]
       .map(([url, list]) => ({ url, count: new Set(list.map(({ range }) => range)).size }))

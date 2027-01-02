@@ -1,0 +1,305 @@
+/**
+ * Prueba visit.js con un navegador de mentiras, que solo tiene historial, eventos y dónde guardar.
+ *
+ *   node --test starter/visit.test.mjs
+ */
+import assert from 'node:assert/strict'
+import { it } from 'node:test'
+import { setTimeout as sleep } from 'node:timers/promises'
+
+let copies = 0
+/** Abre una página nueva con su propia copia de visit.js. `storage` y `entries` son lo que dejó la anterior. */
+async function openPage({ storage = new Map(), entries = [{ state: null, url: 'https://ciudad/#v=1' }], hidden = false } = {}) {
+  const page = { storage, entries, at: entries.length - 1, reloads: 0, notice: null, heard: [] }
+  const listeners = { window: [], document: [] }
+  const listen = list => (type, run) => list.push({ type, run })
+  const fire = (list, type, event = {}) => {
+    let stopped = false
+    // En window, Chrome avisa en el orden en que se apuntaron.
+    for (const { run } of list.filter(one => one.type === type)) {
+      if (!stopped) run({ ...event, preventDefault() {}, stopImmediatePropagation() { stopped = true } })
+    }
+  }
+  // Como en un navegador, moverse por el historial toma un momento y avisa primero con popstate.
+  const move = by => setTimeout(() => {
+    const [old, next] = [page.entries[page.at], page.entries[page.at + by]]
+    if (!next) return
+    page.at += by
+    fire(listeners.window, 'popstate', { state: next.state })
+    if (next.url !== old.url) setTimeout(() => fire(listeners.window, 'hashchange', { oldURL: old.url, newURL: next.url }))
+  })
+  const add = (state, url) => {
+    page.entries.splice(page.at + 1, Infinity, { state, url: url ?? page.entries[page.at].url })
+    page.at++
+  }
+  const values = {
+    addEventListener: listen(listeners.window),
+    history: {
+      get state() { return page.entries[page.at].state },
+      get length() { return page.entries.length },
+      pushState: (state, _, url) => add(state, url),
+      replaceState: (state, _, url) => { page.entries[page.at] = { state, url: url ?? page.entries[page.at].url } },
+      go: by => move(by),
+    },
+    location: { reload() { page.reloads++ } },
+    sessionStorage: {
+      getItem: key => storage.get(key) ?? null,
+      setItem: (key, value) => { storage.set(key, value) },
+    },
+    document: {
+      hidden,
+      documentElement: { lang: 'es-MX' },
+      addEventListener: listen(listeners.document),
+      getElementById: () => page.notice,
+      createElement: () => ({
+        style: {}, setAttribute() {}, append(...parts) { this.parts = parts }, focus() {},
+        addEventListener(_, run) { this.click = run },
+      }),
+      body: { append(notice) { page.notice = notice } },
+    },
+  }
+  for (const [name, value] of Object.entries(values)) Object.defineProperty(globalThis, name, { value, configurable: true })
+  // MapLibre mueve el mapa cuando cambia la dirección.
+  return Object.assign(page, await import(`./visit.js?${copies++}`), {
+    back: async () => { move(-1); await sleep(20) },
+    follow: url => { add(null, url); fire(listeners.window, 'popstate', { state: null }) },
+    hearHash() { listeners.window.push({ type: 'hashchange', run: ({ newURL }) => page.heard.push(newURL) }) },
+    show() { values.document.hidden = false; fire(listeners.document, 'visibilitychange') },
+    address: () => page.entries[page.at].url,
+  })
+}
+
+/** Una ficha como la de cualquier ciudad, que avisa cada vez que se esconde. */
+function makeCard(page) {
+  const card = { open: false }
+  const back = page.closeWithBack(() => card.hide())
+  card.show = () => { card.open = true; back(true) }
+  card.hide = () => { card.open = false; back(false) }
+  return card
+}
+
+/** Un mapa de MapLibre, con lo que usa visit.js. */
+function makeMap() {
+  const events = {}
+  const map = {
+    view: null,
+    jumpTo(view) { map.view = view },
+    getCenter: () => ({ toArray: () => [-99, 19] }),
+    getZoom: () => 16, getPitch: () => 60, getBearing: () => 30,
+    getCanvas: () => ({ addEventListener(type, run) { events[type] = run } }),
+    lose() { events.webglcontextlost({ preventDefault() { map.prevented = true } }) },
+    regain: () => events.webglcontextrestored(),
+  }
+  return map
+}
+
+it('Atrás cierra la ficha y no mueve el mapa', async () => {
+  const page = await openPage()
+  page.hearHash()
+  const card = makeCard(page)
+  card.show()
+  // El mapa vuela hacia el lugar y su vista queda en la dirección.
+  history.replaceState(history.state, '', 'https://ciudad/#v=2')
+  await page.back()
+  assert.equal(card.open, false)
+  assert.deepEqual([page.at, page.address()], [0, 'https://ciudad/#v=2'])
+  assert.deepEqual(page.heard, [], 'MapLibre no se entera')
+})
+
+it('cerrarla con su botón no deja un paso de más', async () => {
+  const page = await openPage()
+  page.hearHash()
+  const card = makeCard(page)
+  card.show()
+  history.replaceState(history.state, '', 'https://ciudad/#v=2')
+  card.hide()
+  await sleep(20)
+  assert.deepEqual([page.at, page.address(), page.heard], [0, 'https://ciudad/#v=2', []])
+})
+
+it('mostrar otra cosa en la misma ficha no agrega otro paso', async () => {
+  const page = await openPage()
+  const card = makeCard(page)
+  card.show()
+  card.show()
+  assert.equal(page.at, 1)
+  await page.back()
+  assert.equal(card.open, false)
+})
+
+it('cambiar una ficha por otra en el mismo instante deja abierta la nueva', async () => {
+  const page = await openPage()
+  const [first, second] = [makeCard(page), makeCard(page)]
+  first.show()
+  first.hide()
+  second.show()
+  await sleep(20)
+  assert.deepEqual([first.open, second.open], [false, true])
+  await page.back()
+  assert.equal(second.open, false)
+})
+
+it('cierra de una en una, también si la ciudad borra lo que se anota en el historial', async () => {
+  for (const wipes of [false, true]) {
+    const page = await openPage()
+    const [menu, card] = [makeCard(page), makeCard(page)]
+    menu.show()
+    if (wipes) history.replaceState(null, '')
+    card.show()
+    if (wipes) history.replaceState(null, '')
+    await page.back()
+    assert.deepEqual([menu.open, card.open], [true, false])
+    await page.back()
+    assert.equal(menu.open, false)
+  }
+})
+
+it('cerrar dos cosas a la vez quita sus dos pasos', async () => {
+  const page = await openPage()
+  page.hearHash()
+  const [menu, card] = [makeCard(page), makeCard(page)]
+  menu.show()
+  card.show()
+  history.replaceState(history.state, '', 'https://ciudad/#v=2')
+  menu.hide()
+  card.hide()
+  await sleep(20)
+  assert.deepEqual([page.at, page.address(), page.heard], [0, 'https://ciudad/#v=2', []])
+})
+
+it('un enlace dentro de la ficha no la cierra, y sin nada abierto Atrás es el de siempre', async () => {
+  const page = await openPage({ entries: [{ state: null, url: 'https://ciudad/#v=0' }, { state: null, url: 'https://ciudad/#v=1' }] })
+  page.hearHash()
+  const card = makeCard(page)
+  card.show()
+  page.follow('https://ciudad/#creditos')
+  assert.equal(card.open, true)
+  card.hide()
+  await sleep(150)
+  page.heard.length = 0
+  page.at = 1
+  await page.back()
+  assert.deepEqual(page.heard, ['https://ciudad/#v=0'])
+})
+
+it('después de volver a cargar la página, Atrás cierra la siguiente ficha', async () => {
+  const page = await openPage({ entries: [{ state: null, url: 'https://ciudad/' }, { state: { shown: 1 }, url: 'https://ciudad/' }] })
+  const card = makeCard(page)
+  card.show()
+  await page.back()
+  assert.equal(card.open, false)
+})
+
+it('abre la ciudad en la misma vista si pierde los gráficos', async () => {
+  const page = await openPage()
+  const map = makeMap()
+  assert.equal(page.keepGraphics(map), false)
+  map.lose()
+  await sleep(5)
+  assert.deepEqual([map.prevented, page.reloads], [true, 1])
+
+  const next = await openPage({ storage: page.storage })
+  const again = makeMap()
+  assert.equal(next.keepGraphics(again), true)
+  assert.deepEqual(again.view, { center: [-99, 19], zoom: 16, pitch: 60, bearing: 30 })
+  // La vista se usa una sola vez.
+  assert.equal((await openPage({ storage: page.storage })).keepGraphics(makeMap()), false)
+
+  // Si los pierde otra vez enseguida, pregunta.
+  again.lose()
+  await sleep(5)
+  assert.equal(next.reloads, 0)
+})
+
+it('pregunta antes de abrirla por segunda vez', async () => {
+  const page = await openPage({ storage: new Map([['visita', JSON.stringify({ at: Date.now() - 1000 })]]) })
+  const map = makeMap()
+  page.keepGraphics(map)
+  map.lose()
+  await sleep(5)
+  assert.equal(page.reloads, 0)
+  const [text, button] = page.notice.parts
+  assert.match(text, /pausó la ciudad/)
+  button.click()
+  assert.equal(page.reloads, 1)
+})
+
+it('espera a que alguien la vea', async () => {
+  const page = await openPage({ hidden: true })
+  const map = makeMap()
+  page.keepGraphics(map)
+  map.lose()
+  await sleep(5)
+  assert.equal(page.reloads, 0)
+  page.show()
+  await sleep(5)
+  assert.equal(page.reloads, 1)
+})
+
+it('una ciudad que se rehace sola solo se abre de nuevo si los gráficos no regresan', async t => {
+  const page = await openPage()
+  const [good, bad] = [makeMap(), makeMap()]
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  page.keepGraphics(good, { recovers: true })
+  good.lose()
+  good.regain()
+  t.mock.timers.tick(10_000)
+  assert.equal(page.reloads, 0)
+  page.keepGraphics(bad, { recovers: true })
+  bad.lose()
+  t.mock.timers.tick(10_000)
+  assert.equal(page.reloads, 1)
+})
+
+it('otro motor dice cómo guardar su vista', async () => {
+  const page = await openPage()
+  const events = {}
+  const canvas = { addEventListener(type, run) { events[type] = run } }
+  page.keepGraphics(canvas, { save: () => [1, 2, 3], restore() {} })
+  events.webglcontextlost({ preventDefault() {} })
+  await sleep(5)
+  let view
+  const next = await openPage({ storage: page.storage })
+  assert.equal(next.keepGraphics(canvas, { save: () => [], restore: saved => { view = saved } }), true)
+  assert.deepEqual(view, [1, 2, 3])
+})
+
+it('con la vista quieta dibuja a lo más 30 veces por segundo', async t => {
+  const page = await openPage()
+  const events = {}
+  let moving = false
+  let drawn = 0
+  const map = {
+    triggerRepaint() { drawn++ },
+    isMoving: () => moving,
+    on(type, run) { events[type] = run },
+  }
+  let now = 1000
+  t.mock.method(performance, 'now', () => now)
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  page.calmWhenStill(map)
+  // Cada milisegundo pide otro cuadro, y la pantalla dibuja cada 16.
+  const run = ms => {
+    drawn = 0
+    let frames = 0
+    for (let i = 0; i < ms; i++) {
+      now++
+      map.triggerRepaint()
+      t.mock.timers.tick(1)
+      if (i % 16 === 0 && drawn) {
+        frames++
+        drawn = 0
+        events.render()
+      }
+    }
+    return frames
+  }
+  const still = run(1000)
+  assert.ok(still >= 28 && still <= 32, `${still} cuadros`)
+  moving = true
+  assert.ok(run(1000) > 60)
+  // Al manejar, la vista salta en cada cuadro aunque MapLibre diga que está quieta.
+  moving = false
+  events.move()
+  assert.ok(run(190) > 10)
+})
