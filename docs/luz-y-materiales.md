@@ -10,7 +10,7 @@ La luz se nota más que el detalle. Una caja bien iluminada ya parece una casa, 
 
 Cada técnica dice qué hacer en tres casos. **Poca potencia** quiere decir una tarjeta gráfica lenta, o un iPhone o iPad que ahorra batería. [`device.js`](../starter/device.js) lo reconoce antes de descargar algo pesado. No lo decidas contando cuadros: en reposo un celular lento también dibuja 60 por segundo, y un iPhone rápido que ahorra batería baja a 30.
 
-No reconoce el ahorro de batería en Android ni dentro de otra app, ni un iPhone viejo que no está ahorrando. Por eso conviene que la versión de celular ya sea ligera.
+No reconoce el ahorro de batería en Android ni dentro de otra app, ni un iPhone viejo que no está ahorrando. Por eso conviene que la versión de celular ya sea ligera. Si de todos modos se mueve trabada, `keepPace` lo nota y lo recuerda para la próxima visita.
 
 | Técnica | Qué aporta | Computadora | Celular | Poca potencia | Costo |
 | --- | --- | --- | --- | --- | ---: |
@@ -36,6 +36,7 @@ Otras cosas que ayudan:
 - **Dale nombre a cada material.** Si una función prepara varios con `onBeforeCompile`, Three.js los confunde y usa para todos el primero que compila. Hay árboles que salieron del color de los tinacos por eso. `extend`, más abajo, lo resuelve con `customProgramCacheKey`.
 - **Con poca potencia, dibuja 1.5 píxeles por punto en vez de 2.** Son 44 % menos píxeles y los bordes siguen limpios. Quita detalle antes que suavizado.
 - **Si el ahorro de batería empieza a media visita, esconde capas o modelos completos.** Un material distinto se tiene que compilar y puede trabar la imagen.
+- **Cuenta los cuadros solo mientras el mapa se mueve.** Ahí sí se nota un celular lento. [`keepPace`](../starter/device.js) baja la resolución por pasos, y espera a que el mapa esté quieto porque cambiarla interrumpe un arrastre. La sube una sola vez, para no ir y venir.
 
 ### Anota lo que cuesta cada detalle
 
@@ -59,7 +60,7 @@ Light shows more than detail. A well-lit box already looks like a house, and a f
 
 Each technique says what to do in three cases. **Low power** means a slow graphics chip, or an iPhone or iPad that is saving battery. [`device.js`](../starter/device.js) recognizes it before anything heavy downloads. Don't decide it by counting frames: a slow phone at rest also draws 60 a second, and a fast iPhone that is saving battery drops to 30.
 
-It can't tell battery saving on Android or inside another app, or an old iPhone that isn't saving. So the phone version should be light already.
+It can't tell battery saving on Android or inside another app, or an old iPhone that isn't saving. So the phone version should be light already. If it still moves in jerks, `keepPace` notices and remembers it for the next visit.
 
 | Technique | What it adds | Computer | Phone | Low power | Cost |
 | --- | --- | --- | --- | --- | ---: |
@@ -85,6 +86,7 @@ Other things that help:
 - **Name every material.** If one function prepares several with `onBeforeCompile`, Three.js mixes them up and uses the first one it compiles for all. Some trees came out in the color of the water tanks that way. `extend`, below, solves it with `customProgramCacheKey`.
 - **In low power, draw 1.5 pixels per point instead of 2.** That's 44% fewer pixels, and edges stay clean. Give up detail before smoothing.
 - **If battery saving starts during a visit, hide whole layers or models.** A different material has to be compiled, and that can make the picture stutter.
+- **Count frames only while the map moves.** That's when a slow phone shows. [`keepPace`](../starter/device.js) lowers the resolution in steps, and waits until the map is still because changing it interrupts a drag. It raises it only once, so it never goes back and forth.
 
 ### Write down what each detail costs
 

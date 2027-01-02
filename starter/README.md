@@ -165,7 +165,15 @@ Desde el zoom 18 cambia las cajas de cada manzana por su modelo, y las regresa c
 
 Crea el mapa con `canvasContextAttributes: { antialias: true }`, o los barandales se ven dentados. Para mirar desde la banqueta, agrega `maxPitch: 80`.
 
-`device.js` decide antes de descargarlos si el equipo está para eso. Reconoce por su nombre las tarjetas gráficas lentas de Android y ChromeOS, y sabe si un iPhone o iPad está ahorrando batería. En esos equipos se quedan las cajas. No mide cuadros por segundo: en reposo un celular lento también dibuja 60, y cuando el detalle ya se trabó es tarde para decidir.
+`device.js` decide antes de descargarlos si el equipo está para eso. Reconoce por su nombre las tarjetas gráficas lentas de Android y ChromeOS, y sabe si un iPhone o iPad está ahorrando batería. En esos equipos se quedan las cajas. Al abrir no mide cuadros por segundo: en reposo un celular lento también dibuja 60, y cuando el detalle ya se trabó es tarde para decidir.
+
+Un celular que no reconoce por su nombre se descubre en la visita. Agrega esto al final del evento de carga:
+
+```js
+map.once('idle', async () => (await import('./device.js')).keepPace(map))
+```
+
+`keepPace` mide los cuadros solo mientras el mapa se mueve. Si va trabado, baja la resolución un paso cuando el mapa ya está quieto. Si aun así no alcanza, lo anota en ese celular, y durante dos semanas `slowDevice` lo cuenta como lento desde que abre la página. Si la visita ligera va bien, le da otra oportunidad.
 
 ## 7. Que se vea como ciudad (opcional)
 
