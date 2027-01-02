@@ -116,10 +116,11 @@ async function checkBack(tab) {
   // Primero toca el mapa, donde casi siempre hay un edificio, y después los botones.
   const { width, height } = tab.screen
   const map = [[0.5, 0.5], [0.35, 0.4], [0.65, 0.6]].map(([x, y]) => ({ x: x * width, y: y * height }))
+  // Una ficha puede tomar el lugar de un panel que ya tenía su paso. Importa que haya uno, no que sea nuevo.
+  const { currentIndex: first } = await history()
   let ok = null
   for (let turn = 0; turn < 15; turn++) {
     const closers = await run(tab, countClosers)
-    const { currentIndex: step } = await history()
     const spot = map[turn] ?? await run(tab, findButton)
     if (!spot) break
     await tap(tab, spot)
@@ -131,7 +132,7 @@ async function checkBack(tab) {
       for (const type of ['keyDown', 'keyUp']) await tab.send('Input.dispatchKeyEvent', { type, key: 'Escape', windowsVirtualKeyCode: 27 })
     } else {
       const { entries, currentIndex } = await history()
-      if (currentIndex === step) return { ok: false }
+      if (currentIndex === first) return { ok: false }
       await tab.send('Page.navigateToHistoryEntry', { entryId: entries[currentIndex - 1].id })
     }
     await sleep(800)

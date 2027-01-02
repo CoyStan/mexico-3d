@@ -351,6 +351,18 @@ describe('check_city --visita', { concurrency: 3, timeout: 120_000 }, () => {
     assert.deepEqual([visit.graphics.ok, visit.address.ok, visit.back.ok], [true, true, true])
   })
 
+  it('acepta una ficha que toma el lugar de un panel que ya tenía su paso', async () => {
+    const { visit } = await check({
+      '/': page(`${CITY}
+        open.insertAdjacentHTML('afterend', '<button id="item" hidden>El primer lugar de la lista</button>')
+        const item = document.getElementById('item')
+        open.onclick = () => { item.hidden = false; history.pushState('list', '') }
+        item.onclick = () => { item.hidden = true; card.show() }
+        addEventListener('popstate', () => { item.hidden = true; card.close() })`),
+    }, { args: ['--json', '--visita'] })
+    assert.equal(visit.back.ok, true)
+  })
+
   it('distingue si una escena oscura y casi vacía vuelve', async () => {
     const dark = comesBack => ({
       '/': page(`
