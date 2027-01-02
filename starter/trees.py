@@ -16,8 +16,10 @@ import argparse
 import json
 import math
 import sys
+from concurrent.futures import ThreadPoolExecutor
+from http.client import HTTPException
 from pathlib import Path
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
 
 import numpy as np
 import rasterio
@@ -28,6 +30,8 @@ from rasterio.windows import Window
 from shapely.geometry import shape
 
 SOURCE = "https://dataforgood-fb-data.s3.amazonaws.com/forests/v2/global/dinov3_global_chm_v2_ml3"
+# Cuántas descargas van a la vez, y de qué tamaño es cada pedazo.
+MANY, PIECE = 32, 2 ** 20
 PATIENCE = {"GDAL_DISABLE_READDIR_ON_OPEN": "EMPTY_DIR", "GDAL_HTTP_TIMEOUT": 60, "GDAL_HTTP_MAX_RETRY": 3}
 # Cada archivo del mapa es una tesela del zoom 10. La ciudad se recorre por teselas del zoom 15.
 FILE, TILE = 32768, 1024
@@ -63,6 +67,23 @@ def to_pixels(places):
     return np.column_stack((x, y)) * WORLD
 
 
+def fetch(url):
+    """Descarga un archivo por pedazos, varios a la vez. En una red lenta, una sola conexión tarda horas o se corta."""
+    def ask(first):
+        for turn in range(4):
+            try:
+                piece = Request(url, headers={"Range": f"bytes={first}-{first + PIECE - 1}"})
+                with urlopen(piece, timeout=60) as answer:
+                    return answer.read(), int(answer.headers["Content-Range"].split("/")[1])
+            except (OSError, HTTPException):
+                if turn == 3:
+                    raise
+
+    start, size = ask(0)
+    with ThreadPoolExecutor(MANY) as pool:
+        return b"".join([start, *(part for part, _ in pool.map(ask, range(PIECE, size, PIECE)))])
+
+
 def read_files(left, top, right, bottom):
     """Junta el pedazo que toca de cada archivo, y las fechas de las imágenes con las que se hizo."""
     heights = np.zeros((bottom - top, right - left), "uint8")
@@ -72,14 +93,23 @@ def read_files(left, top, right, bottom):
             # Los archivos se llaman por su quadkey, con un dígito por zoom:
             # https://learn.microsoft.com/en-us/bingmaps/articles/bing-maps-tile-system
             name = "".join(str((x >> bit & 1) + 2 * (y >> bit & 1)) for bit in range(9, -1, -1))
-            across = slice(max(left, x * FILE), min(right, (x + 1) * FILE))
-            down = slice(max(top, y * FILE), min(bottom, (y + 1) * FILE))
-            window = Window(across.start - x * FILE, down.start - y * FILE,
-                            across.stop - across.start, down.stop - down.start)
-            with rasterio.open(f"/vsicurl/{SOURCE}/chm/{name}.tif") as file:
-                heights[down.start - top:down.stop - top, across.start - left:across.stop - left] = \
-                    file.read(1, window=window)
-            pictures = json.load(urlopen(f"{SOURCE}/metadata/{name}.geojson", timeout=120))["features"]
+            across = range(max(left, x * FILE) // TILE, (min(right, (x + 1) * FILE) - 1) // TILE + 1)
+            down = range(max(top, y * FILE) // TILE, (min(bottom, (y + 1) * FILE) - 1) // TILE + 1)
+            squares = [(slice(max(top, b * TILE), min(bottom, (b + 1) * TILE)),
+                        slice(max(left, a * TILE), min(right, (a + 1) * TILE))) for b in down for a in across]
+            path = f"/vsicurl/{SOURCE}/chm/{name}.tif"
+
+            def read_square(square):
+                rows, columns = square
+                with rasterio.Env(**PATIENCE), rasterio.open(path) as file:
+                    heights[rows.start - top:rows.stop - top, columns.start - left:columns.stop - left] = file.read(
+                        1, window=Window(columns.start - x * FILE, rows.start - y * FILE,
+                                         columns.stop - columns.start, rows.stop - rows.start))
+
+            with ThreadPoolExecutor(MANY) as pool:
+                list(pool.map(read_square, squares))
+            # Las fechas vienen en un archivo de 10 a 66 MB.
+            pictures = json.loads(fetch(f"{SOURCE}/metadata/{name}.geojson"))["features"]
             dates |= {one["properties"]["acq_date"][:10] for one in pictures
                       if shape(one["geometry"]).intersects(AREA)}
     if not dates:

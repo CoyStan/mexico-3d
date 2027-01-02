@@ -8,8 +8,14 @@
 <style>
   body { margin: 0 }
   #map { position: fixed; inset: 0 }
+  #lugar {
+    position: fixed; left: 10px; top: 10px; max-width: 65vw; padding: 8px 12px; border-radius: 4px;
+    background: #fffd; color: #333; font: 14px/1.3 system-ui, sans-serif;
+  }
+  #lugar h1 { margin: 0; font-size: 18px }
 </style>
 <div id="map"></div>
+<div id="lugar" hidden><h1></h1><span></span></div>
 <script src="https://unpkg.com/pmtiles@4.5.0/dist/pmtiles.js"></script>
 <script type="importmap">
 {
@@ -23,7 +29,7 @@
 // look.js necesita exactamente esta versión de MapLibre.
 import * as maplibregl from 'https://unpkg.com/maplibre-gl@6.23.1/dist/maplibre-gl.mjs'
 import { savingPower, slowDevice } from './device.js'
-import { addLook } from './look.js'
+import { addLook, SUN } from './look.js'
 import { addTrees } from './trees.js'
 
 const read = async file => (await fetch(file)).json()
@@ -32,6 +38,14 @@ const [city, trees] = await Promise.all([
   // Sin esta carpeta la ciudad se ve igual, pero sin árboles.
   read('arboles/arboles.json').catch(() => null),
 ])
+if (city.town) {
+  const { name, municipality, state } = city.town
+  document.title = `${name}, ${state}`
+  const [title, place] = document.querySelector('#lugar').children
+  title.textContent = name
+  place.textContent = `${municipality}, ${state}`
+  title.parentElement.hidden = false
+}
 const months = trees && new Intl.DateTimeFormat('es', { month: 'long', year: 'numeric', timeZone: 'UTC' })
   .formatRange(new Date(trees.dates[0]), new Date(trees.dates.at(-1)))
 
@@ -48,9 +62,16 @@ const power = choosePower()
 class RangeSource extends pmtiles.FetchSource {
   constructor(base) { super(base); this.base = base }
   getKey() { return this.base }
-  getBytes(offset, length, ...rest) {
+  async getBytes(offset, length, ...rest) {
     this.url = `${this.base}?r=${offset}-${length}`
-    return super.getBytes(offset, length, ...rest)
+    try {
+      if (!this.whole) return await super.getBytes(offset, length, ...rest)
+    } catch (error) {
+      if (!error.message.includes('Byte Serving')) throw error
+    }
+    // Cloudflare Pages no sirve rangos. El archivo de un pueblo pesa poco, así que ahí se descarga completo.
+    this.whole ??= fetch(this.base).then(answer => answer.arrayBuffer())
+    return { data: (await this.whole).slice(offset, offset + length) }
   }
 }
 const protocol = new pmtiles.Protocol()
@@ -63,7 +84,7 @@ function tilesUrl(file) {
 
 const map = new maplibregl.Map({
   container: 'map',
-  center: city.center,
+  center: city.opening ?? city.center,
   zoom: 16.5,
   pitch: 60,
   maxPitch: 80,
@@ -109,6 +130,21 @@ map.on('load', () => {
     streets: { source: 'calles', layer: 'calles' },
     power,
   })
+  if (city.terrain) {
+    // Sin casas ni árboles, un cerro del color del suelo no se distingue. El sol le da por el mismo lado que a las
+    // casas.
+    map.addLayer({
+      id: 'laderas', type: 'hillshade', source: 'relieve',
+      paint: {
+        'hillshade-illumination-anchor': 'map',
+        'hillshade-illumination-direction': SUN.azimuth,
+        'hillshade-exaggeration': 0.35,
+        'hillshade-shadow-color': '#4b4636',
+        'hillshade-highlight-color': '#fff3d6',
+        'hillshade-accent-color': '#6b6450',
+      },
+    }, 'guarniciones')
+  }
   const setTreePower = trees && addTrees(map, { folder: 'arboles/', tiles: trees.tiles, power })
   // Una manzana con modelo lo muestra de cerca. Three.js se descarga hasta que hace falta.
   map.once('idle', async () => {

@@ -1,4 +1,4 @@
-"""Prepara archivos locales sin descargar datos ni publicar fichas."""
+"""Prepara archivos locales sin descargar datos ni publicar fichas. Solo --town usa la red, para buscarlo."""
 import argparse
 import json
 import os
@@ -8,9 +8,14 @@ import shutil
 import sys
 from pathlib import Path
 
+from town import choose, plain
+
 parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument("--name", required=True, help="Identificador, p. ej. san-luis-potosi")
-parser.add_argument("--bbox", required=True, help="oeste,sur,este,norte en WGS84")
+needed = not any(arg.startswith("--town") for arg in sys.argv)
+parser.add_argument("--town", help='Un pueblo, por su nombre o su clave del INEGI, p. ej. "Real de Catorce". '
+                                   "Busca su --name, --bbox y --blocks, y agrega --look y --terrain")
+parser.add_argument("--name", required=needed, help="Identificador, p. ej. san-luis-potosi")
+parser.add_argument("--bbox", required=needed, help="oeste,sur,este,norte en WGS84")
 parser.add_argument("--out", type=Path, help="Directorio de trabajo (predeterminado: work/ID)")
 parser.add_argument("--blocks", help="Opcional. Claves INEGI de tus municipios, p. ej. 12001 o 30193,30028")
 parser.add_argument("--look", action="store_true",
@@ -24,6 +29,11 @@ if "--bbox" in args:
     if len(args) > i + 1 and args[i + 1].startswith("-") and "," in args[i + 1]:
         args[i:i + 2] = ["--bbox=" + args[i + 1]]
 options = parser.parse_args(args)
+town = {} if options.town is None else choose(options.town)
+if town:
+    options.name = options.name or "-".join(plain(town["name"]).split())
+    options.bbox, options.blocks = options.bbox or town["bbox"], options.blocks or town["blocks"]
+    options.look = options.terrain = True
 name = options.name
 if not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", name) or len(name) > 80:
     parser.error("Usa letras minúsculas sin acentos, números y guiones entre palabras")
@@ -31,7 +41,7 @@ if not re.fullmatch(r"-?\d+(?:\.\d+)?(,-?\d+(?:\.\d+)?){3}", options.bbox):
     parser.error("Se esperan cuatro coordenadas separadas por comas")
 if options.blocks and not re.fullmatch(r"\d{5}(,\d{5})*", options.blocks):
     parser.error("Se esperan claves de municipio de cinco dígitos separadas por comas")
-if options.look and not options.blocks:
+if options.look and not options.blocks and not town:
     parser.error("--look necesita las claves de tus municipios en --blocks")
 west, south, east, north = bbox = list(map(float, options.bbox.split(",")))
 if not (-119 <= west < east <= -86 and 14 <= south < north <= 33):
@@ -42,23 +52,27 @@ center = [round((west + east) / 2, 7), round((south + north) / 2, 7)]
 draft = json.loads((root / "cities/_template.json").read_text(encoding="utf-8"))
 draft.update(id=name, name=name.replace("-", " ").title(), center=center,
              engine="MapLibre", data_sources=["Overture Maps"])
+if town:
+    place = f"{town['municipality']}, {town['state']}"
+    draft.update(name=f"{town['name']} 3D", state=town["state"], kind="viewer", center=town["point"],
+                 summary=f"Casas, calles, árboles y relieve de {town['name']}, {place}. Con datos abiertos.")
 download = f"overturemaps download --bbox={options.bbox} -f geojsonseq --type=building -o buildings.geojsonseq"
-steps, source, extra = [download], "buildings.geojsonseq", ""
+steps, source, extra, outlines = [download], "buildings.geojsonseq", "", ""
 script = {file: shlex.quote(os.path.relpath(root / "starter" / file, out))
           for file in ("blocks.py", "heights.py", "streets.py", "terrain.py", "trees.py")}
 if options.blocks:
-    towns = options.blocks.split(",")
+    keys = options.blocks.split(",")
     service = "https://gaia.inegi.org.mx/wscatgeo/v2/geo/mza"
-    outlines = " ".join(f"manzanas-{town}.geojson" for town in towns)
-    steps += [f"curl -fsS -o manzanas-{town}.geojson {service}/{town[:2]}/{town[2:]}" for town in towns]
+    outlines = " ".join(f"manzanas-{key}.geojson" for key in keys)
+    steps += [f"curl -fsS -o manzanas-{key}.geojson {service}/{key[:2]}/{key[2:]}" for key in keys]
     steps.append(f"python3 {script['blocks.py']} {source} con-manzana.geojsonseq {outlines}")
     source, extra = "con-manzana.geojsonseq", " -y cvegeo"
 if options.look:
-    steps.append(f"python3 {script['heights.py']} {source} con-altura.geojsonseq {outlines}")
+    steps.append(f"python3 {script['heights.py']} {source} con-altura.geojsonseq {outlines}".rstrip())
     source = "con-altura.geojsonseq"
     extra += " -y facade_color -y roof_color -y free_sides -y free_from -y facade_type"
     steps.append(f"python3 {script['streets.py']} --bbox={options.bbox} --buildings {source} "
-                 f"--out calles.geojson {outlines}")
+                 f"--out calles.geojson {outlines}".rstrip())
     # Con el detalle de siempre, las franjas de un cruce salen chuecas. --force deja repetir el comando.
     steps.append(f"tippecanoe --force -o {name}-calles.pmtiles -l calles -y tipo -y piso -Z13 -z15 "
                  "--full-detail=14 --drop-densest-as-needed calles.geojson")
@@ -72,6 +86,9 @@ build = (f"tippecanoe -o {name}.pmtiles -l buildings -P {zooms} -y height -y num
          f"--drop-densest-as-needed --extend-zooms-if-still-dropping {source}")
 config = dict(id=name, bbox=bbox, center=center, layer="buildings",
               tiles=f"{name}.pmtiles", download=download, build=build)
+if town:
+    # Con esto la página dice dónde está, y publish.py revisa si faltan casas.
+    config["town"] = {name: value for name, value in town.items() if name not in ("bbox", "blocks")}
 if options.blocks:
     config["blocks"] = steps[1:]
 if options.look:
@@ -97,12 +114,15 @@ if options.look:
     # Al final, porque la ciudad ya se puede abrir sin sus árboles.
     steps.append(f"python3 {script['trees.py']} --bbox={options.bbox} --buildings {source} "
                  "--streets calles.geojson --out arboles")
+if town:
+    publish = shlex.quote(os.path.relpath(root / "starter/publish.py", out))
+    steps.append(f"python3 {publish} .")
 files = {
     out / "config.json": json.dumps(config, indent=2) + "\n",
     out / "build.sh": "\n".join(["#!/bin/sh", "set -eu", 'cd "$(dirname "$0")"', *steps, ""]),
     out / "cities" / f"{name}.json": json.dumps(draft, indent=2, ensure_ascii=False) + "\n",
 }
-if options.blocks:
+if options.blocks or options.look:
     # La lista de manzanas con más detalle empieza vacía: todas están bien como cajas.
     files[out / "manzanas.json"] = "{}\n"
 # Una página lista para abrir, con el código que dibuja la ciudad.

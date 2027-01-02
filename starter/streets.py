@@ -33,8 +33,13 @@ from shapely.ops import substring
 PIECE, BORDER = 1500, 120
 # Las manzanas se acomodan por zonas de este tamaño, y se mueven cuando mucho estos metros.
 ZONE, FARTHEST = 700, 12
-# El agua y el monte siguen más allá del rectángulo, para que el mar no termine de golpe.
-AROUND = 2000
+# El agua y el monte siguen hasta el horizonte, para que no terminen de golpe. Después de AROUND van a grandes
+# rasgos: se quitan las manchas de menos de una hectárea, y las curvas de menos de estos metros. Con más, un río se
+# cortaría.
+AROUND, HORIZON = 2000, 12_000
+SHORE, EDGE = 8, 30
+# Muchos ríos vienen como una línea, porque nadie ha mapeado sus orillas. Se dibujan de este ancho.
+RIVER = 12
 SIDEWALK, CORNER = 1.5, 2.5
 # La banqueta que rodea a una casa que se sale de su manzana.
 ROOM = 1
@@ -57,7 +62,7 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--bbox", required=True, help="oeste,sur,este,norte en WGS84")
 parser.add_argument("--buildings", type=Path, required=True, help="edificios, uno por línea")
 parser.add_argument("--out", type=Path, required=True)
-parser.add_argument("blocks", type=Path, nargs="+", help="manzanas del INEGI")
+parser.add_argument("blocks", type=Path, nargs="*", help="manzanas del INEGI. Un caserío puede no tenerlas")
 options = parser.parse_args()
 west, south, east, north = map(float, options.bbox.split(","))
 origin = np.array([(west + east) / 2, (south + north) / 2])
@@ -112,9 +117,12 @@ def read_lines(path):
 
 def read_overture(kind):
     """Descarga un tema de Overture. Lo que ya bajó se usa otra vez, y si algo falla el resto sigue."""
-    path = downloads / f"{kind}{options.bbox}.geojsonseq"
+    margin = HORIZON if kind in ("water", "land_cover") else BORDER
+    # El agua y el monte llevan la distancia en el nombre. Antes llegaban a 2 km, y esas descargas ya no alcanzan.
+    name = kind if margin == BORDER else f"{kind}-{margin}"
+    path = downloads / f"{name}{options.bbox}.geojsonseq"
     if not path.exists():
-        lng, lat = (AROUND if kind in ("water", "land_cover") else BORDER) / scale
+        lng, lat = margin / scale
         around = f"--bbox={west - lng:.5f},{south - lat:.5f},{east + lng:.5f},{north + lat:.5f}"
         partial = path.with_suffix(".part")
         program = shutil.which("overturemaps") or ""
@@ -257,15 +265,21 @@ with ThreadPoolExecutor() as pool:
     roads, uses, water, cover = pool.map(read_overture, ("segment", "land_use", "water", "land_cover"))
 parks = [ground for ground, about in uses if about["class"] in ("park", "garden", "grass")]
 # Overture entrega el mar completo, hasta muy lejos.
-surroundings = area.buffer(AROUND, join_style="mitre")
-water = overlap(join([ground.buffer(0) for ground, _ in water]), surroundings)
+surroundings, horizon = (area.buffer(metres, join_style="mitre") for metres in (AROUND, HORIZON))
+rivers = [ground.buffer(RIVER / 2) for ground, about in water
+          if about["class"] == "river" and not about.get("is_intermittent") and not ground.area]
+water = overlap(join([*rivers, *(ground.buffer(0) for ground, _ in water)]), horizon)
+sea = cut(water.simplify(SHORE).buffer(0), surroundings)
+water = overlap(water, surroundings)
 # Las clases de suelo se enciman: un claro viene dibujado sobre el bosque que lo rodea.
 # Las que son para mapas de lejos repiten lo mismo a grandes rasgos.
 cover = [(ground.buffer(0), about["subtype"]) for ground, about in cover
          if about["cartography"]["max_zoom"] == 15]
 trees = join([ground for ground, kind in cover if kind in ("forest", "mangrove", "wetland")])
 clear = join([ground for ground, kind in cover if kind in ("shrub", "grass", "crop", "barren")])
-woods = cut(overlap(trees, surroundings), join([clear, water]))
+wild = cut(overlap(trees, horizon), clear)
+woods = cut(overlap(wild, surroundings), water)
+sierra = cut(wild.simplify(EDGE).buffer(0), join([sea, surroundings]))
 
 keys, blocks = [], []
 for path in options.blocks:
@@ -274,9 +288,9 @@ for path in options.blocks:
             if part.distance(area) < BORDER:
                 keys.append(block["properties"]["cvegeo"])
                 blocks.append(part)
-if not blocks:
+if options.blocks and not blocks:
     sys.exit("Ninguna manzana toca el rectángulo. Revisa la clave de tu municipio.")
-blocks = np.array(blocks)
+blocks = np.array(blocks, object)
 houses = np.array([house.buffer(0) for house, _ in read_lines(options.buildings)])
 house_tree, block_tree = shapely.STRtree(houses), shapely.STRtree(blocks)
 # Las manzanas del INEGI pueden quedar varios metros a un lado de las casas y las calles de OpenStreetMap, y en
@@ -291,12 +305,12 @@ apart = shapely.distance(shapely.centroid(blocks)[:, None], shapely.centroid(zon
 weights = shifts[:, 2] * np.exp(-(apart / ZONE) ** 2)
 moves = weights @ shifts[:, :2] / np.maximum(weights.sum(axis=1, keepdims=True), 1e-9)
 blocks = np.array([shapely.transform(block, lambda points: points + move)
-                   for block, move in zip(blocks, moves)])
+                   for block, move in zip(blocks, moves)], object)
 block_tree, walks = shapely.STRtree(blocks), []
 for i, block in enumerate(blocks):
     others = blocks[[j for j in block_tree.query(block, "dwithin", 40) if j != i]]
     walks.append(add_sidewalk(block, houses[house_tree.query(block, "intersects")], others))
-walks = np.array(walks)
+walks = np.array(walks, object)
 walk_tree, survey = shapely.STRtree(walks), read_survey(set(keys))
 # Aun así, unas casas se salen de su banqueta.
 loose = np.delete(houses, walk_tree.query(houses, "covered_by")[0])
@@ -419,7 +433,9 @@ add("camellon", join(medians), 40)
 # Las que se tocan van juntas, o entre una y otra se vería una raya.
 add("banqueta", join([*walks[shapely.intersects(walks, area)], *rooms]), 1)
 add("agua", cut(water, area), 200)
+add("agua", sea, 10_000)
 add("monte", cut(woods, area), 200)
+add("monte", sierra, 10_000)
 
 options.out.write_text('{"type":"FeatureCollection","features":[\n' + ",\n".join(features) + "\n]}\n")
 kinds = Counter(json.loads(feature)["properties"]["tipo"] for feature in features)

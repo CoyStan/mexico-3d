@@ -527,6 +527,19 @@ function thinShadows(map) {
   check()
 }
 
+/**
+ * Entre un pedazo de suelo y el de junto puede quedar una rendija, y MapLibre la tapa con una orilla que cuelga. La
+ * hace más corta mientras más te acercas: desde la banqueta mide 15 m. En la sierra, el suelo de lejos y el de cerca
+ * difieren por mucho más, y en medio del cerro se veía un hueco.
+ */
+function closeCracks(map) {
+  const lengthen = () => {
+    if (map.terrain) map.terrain.getSkirtLength = () => 1000
+  }
+  map.on('terrain', lengthen)
+  lengthen()
+}
+
 export function addLook(map, { buildings, streets, power = 'full' }) {
   dressShaders(map, reason => {
     console.warn(`Los edificios se quedan como cajas lisas. ${reason || '¿Es MapLibre 6.23.1?'}`)
@@ -562,6 +575,7 @@ export function addLook(map, { buildings, streets, power = 'full' }) {
   // Al recuperar los gráficos MapLibre crea fuentes nuevas, incluso en ciudades sin relieve.
   map.on('webglcontextrestored', () => map.once('style.load', setDistance))
   thinShadows(map)
+  closeCracks(map)
 
   /** 'low' es para un equipo lento o que ahorra batería. Quedan los colores, los techos y la luz. */
   function setPower(word) {

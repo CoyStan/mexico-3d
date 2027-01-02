@@ -660,8 +660,9 @@ export function addTrees(map, { folder = 'arboles/', tiles: names, power = 'full
         }
       }
       if (!kit) return
-      view = look(defaultProjectionData.mainMatrix)
-      if (!view.blocks) return
+      // MapLibre no toma en cuenta el minzoom de una capa propia. Más lejos quedarían unos cuadros sí y otros no.
+      view = map.getZoom() < MINZOOM ? undefined : look(defaultProjectionData.mainMatrix)
+      if (!view?.blocks) return
       send(gl)
       if (level.shade && (map.getZoom() >= 15 || map.getPitch() <= 30)) {
         gl.disable(gl.CULL_FACE)

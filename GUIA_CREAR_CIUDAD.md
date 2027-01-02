@@ -23,9 +23,11 @@ Si quieres construir una ciudad entera (edificios, relieve, transporte y decenas
 - **Datos y procesamiento:** Python 3.11+, DuckDB / `overturemaps` CLI, GDAL / `rasterio` (para modelos de elevación), `tippecanoe` y `pmtiles` (para generar teselas vectoriales ligeras sin backend).
 - **Modelado y compresión 3D:** Blender 4+ / 5+ (scripts en Python para generar monumentos y renders opcionales), `gltf-transform` (para comprimir modelos `.glb` con Meshopt por debajo de 300 KB para web). `gltfpack` también comprime, pero elimina el atributo `_PANEL` que pide el estándar de monumentos.
 - **Visor web / juego:** Node.js 22+, Vite + TypeScript + **MapLibre GL JS** + **Three.js** (para mapas urbanos interactivos), o **WebGPU / WGSL** puro (para experiencias de vuelo o videojuegos en navegador).
-- **Publicación gratuita:** GitHub Pages o Cloudflare (archivos estáticos + soporte de HTTP Range para `.pmtiles`).
+- **Publicación gratuita:** GitHub Pages (archivos estáticos + soporte de HTTP Range para `.pmtiles`). Cloudflare Pages no sirve rangos: para una ciudad pon ahí los `.pmtiles` en R2. Para un pueblo no hace falta.
 
 ### 2. Flujo paso a paso para cualquier ciudad de México
+
+**¿Es un pueblo?** Basta con su nombre, aunque sea un caserío: `python3 starter/city_starter.py --town "Real de Catorce"` prepara sus casas, calles, árboles y relieve, y una carpeta lista para publicar. [Aquí se explica](starter/README.md#un-pueblo-por-su-nombre). Para una ciudad:
 
 1. **Define el polígono (bounding box) y descarga los datos base:**
    - Usa el script en [`starter/`](starter/) para bajar edificios de **Overture Maps**, vialidades y parques de **OpenStreetMap**, y elevación del **Continuo de Elevaciones Mexicano 3.0 (INEGI)** o **Copernicus GLO-30**.
@@ -134,9 +136,11 @@ Building a full 3D city (millions of footprints, elevation, transit layers, and 
 - **Geospatial data:** Python 3.11+, DuckDB / `overturemaps` CLI, GDAL / `rasterio`, `tippecanoe`, and `pmtiles` for serverless static vector tiles.
 - **3D modeling and compression:** Blender 4+ / 5+ (scripted geometry and optional renders), `gltf-transform` to compress web `.glb` landmarks with Meshopt and keep them under 300 KB. `gltfpack` compresses too, but it drops the `_PANEL` attribute the landmark standard asks for.
 - **Web 3D viewer / game:** Node.js 22+, Vite + TypeScript + **MapLibre GL JS** + **Three.js** for interactive urban maps, or pure **WebGPU / WGSL** for flight games.
-- **Free static hosting:** GitHub Pages or Cloudflare (static hosting with HTTP Range support for `.pmtiles`).
+- **Free static hosting:** GitHub Pages (static hosting with HTTP Range support for `.pmtiles`). Cloudflare Pages doesn't serve ranges: for a city, keep the `.pmtiles` in R2 there. A town doesn't need it.
 
 ### 2. Step-by-step workflow for any Mexican city
+
+**Is it a town?** Its name is enough, even for a hamlet: `python3 starter/city_starter.py --town "Real de Catorce"` prepares its houses, streets, trees and terrain, plus a folder ready to publish. [Here is how](starter/README.md#un-pueblo-por-su-nombre). For a city:
 
 1. **Pick your bounding box and fetch open data:** Start with [`starter/`](starter/) to pull **Overture Maps** buildings, **OpenStreetMap** streets/parks, and **INEGI CEM 3.0** / **Copernicus GLO-30** terrain, then layer any local municipal cadastre or transit data you find.
 2. **Build static `.pmtiles`:** Pack buildings and thematic layers with `tippecanoe` so your map runs with zero tile-server cost.
