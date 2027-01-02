@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Ciudad 3D</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@6.23.1/dist/maplibre-gl.css">
+<style>
+  body { margin: 0 }
+  #map { position: fixed; inset: 0 }
+</style>
+<div id="map"></div>
+<script src="https://unpkg.com/pmtiles@4.5.0/dist/pmtiles.js"></script>
+<script type="module">
+// look.js necesita exactamente esta versión de MapLibre.
+import * as maplibregl from 'https://unpkg.com/maplibre-gl@6.23.1/dist/maplibre-gl.mjs'
+import { savingPower, slowDevice } from './device.js'
+import { addLook } from './look.js'
+
+const city = await (await fetch('config.json')).json()
+
+const slow = slowDevice(document.createElement('canvas'))
+function choosePower() {
+  if (slow || savingPower()) return 'low'
+  return matchMedia('(pointer: coarse)').matches ? 'phone' : 'full'
+}
+const power = choosePower()
+
+// Chrome pide en fila los rangos de una misma dirección. Con una por rango los pide a la vez.
+class RangeSource extends pmtiles.FetchSource {
+  constructor(base) { super(base); this.base = base }
+  getKey() { return this.base }
+  getBytes(offset, length, ...rest) {
+    this.url = `${this.base}?r=${offset}-${length}`
+    return super.getBytes(offset, length, ...rest)
+  }
+}
+const protocol = new pmtiles.Protocol()
+maplibregl.addProtocol('pmtiles', protocol.tile)
+function tilesUrl(file) {
+  const url = new URL(file, location.href).href
+  protocol.add(new pmtiles.PMTiles(new RangeSource(url)))
+  return 'pmtiles://' + url
+}
+
+const map = new maplibregl.Map({
+  container: 'map',
+  center: city.center,
+  zoom: 16.5,
+  pitch: 60,
+  maxPitch: 80,
+  // La vista queda en la dirección y se puede compartir.
+  hash: 'v',
+  // Con poca potencia, 1.5 píxeles por punto son casi la mitad de trabajo que 2.
+  pixelRatio: Math.min(devicePixelRatio, power === 'low' ? 1.5 : 2),
+  canvasContextAttributes: { antialias: true },
+  zoomLevelsToOverscale: undefined,
+  attributionControl: {
+    customAttribution: [
+      '<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>',
+      '<a href="https://docs.overturemaps.org/attribution/">Overture Maps</a>',
+      'Fuente: INEGI, Marco Geoestadístico, Entorno urbano 2020 y Modelos de elevación de 5 m',
+      '<a href="https://sites.research.google/gr/open-buildings/temporal/">Google Open Buildings</a> (CC BY 4.0)',
+      '<a href="https://esa-worldcover.org">© ESA WorldCover 2020</a>, con datos de Copernicus Sentinel (CC BY 4.0)',
+    ],
+  },
+  style: { version: 8, sources: {}, layers: [] },
+})
+map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }))
+
+map.on('load', () => {
+  map.addSource('edificios', { type: 'vector', url: tilesUrl(city.tiles), promoteId: 'cvegeo' })
+  map.addSource('calles', { type: 'vector', url: tilesUrl(city.streets) })
+  const setPower = addLook(map, {
+    buildings: { source: 'edificios', layer: 'buildings' },
+    streets: { source: 'calles', layer: 'calles' },
+    power,
+  })
+  // El ahorro de batería puede empezar a media visita.
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) setPower(choosePower())
+  })
+})
+</script>
