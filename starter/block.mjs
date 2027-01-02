@@ -35,11 +35,6 @@ const LEAF = {
 }
 const PLASTIC = ['plastico', '#2b2d30']
 const CONCRETE = ['muro', '#b5afa5']
-const SOURCES = {
-  inegi: 'https://www.inegi.org.mx/temas/relieve/continental/',
-  google: 'https://sites.research.google/gr/open-buildings/temporal/',
-}
-
 // ---- Fachadas generadas. `detail` dice qué lleva el modelo.
 
 /** Lo que va dentro de un hueco: vidrios, tableros o láminas. */
@@ -341,7 +336,13 @@ async function buildModel(block, detail) {
     .setAttribute('_FEATURE_ID_0', put('SCALAR', new Numbers(mesh.houses)))
   // blocks.js apoya cada casa en su punto.
   const anchors = block.edificios.map(({ ancla: [x, y] }) => [x, -y])
-  const node = model.createNode(block.manzana).setExtras({ anchors })
+  // El punto más alto puede ser un tinaco de otra casa o incluir el desnivel del terreno.
+  let peak = 1
+  for (let i = 4; i < positions.length; i += 3) if (positions[i] > positions[peak]) peak = i
+  const house = block.edificios[mesh.houses[(peak - 1) / 3]]
+  const node = model.createNode(block.manzana).setExtras({
+    anchors, blockLook: 1, modelHeight: { building: house.id, wall: house.h, source: house.h_fuente },
+  })
     .setMesh(model.createMesh(block.manzana).addPrimitive(primitive))
   model.createScene().addChild(node)
   await model.transform(
@@ -355,7 +356,7 @@ async function buildModel(block, detail) {
     flicker,
     bytes: await io.writeBinary(model),
     triangles: mesh.positions.length / 9,
-    height: mesh.positions.reduce((highest, value, i) => i % 3 === 1 ? Math.max(highest, value) : highest, 0),
+    height: positions[peak],
   }
 }
 
@@ -373,7 +374,10 @@ for (let less = 0; less <= lighter.length; less++) {
   const detail = Object.fromEntries(lighter.map((name, i) => [name, i >= less]))
   light = await buildModel(block, { fine: false, ...detail })
   // Una manzana sin adornos también tiene que ser más ligera que su versión detallada.
-  if (light.bytes.length < LIGHT && light.triangles < full.triangles) break
+  if (light.bytes.length < Math.min(LIGHT, full.bytes.length) && light.triangles < full.triangles) break
+}
+if (light.bytes.length >= full.bytes.length || light.triangles >= full.triangles) {
+  throw new Error('lod0.glb debe tener menos bytes y triángulos que lod1.glb. Reserva detalles para lod1 con "solo".')
 }
 if (light.bytes.length >= LIGHT) {
   console.warn(`lod0.glb pesa ${light.bytes.length} bytes y tiene que quedar abajo de ${LIGHT}. `
@@ -386,8 +390,6 @@ if (flicker.length) {
   for (const pair of flicker.slice(0, 10)) console.warn(`  ${pair}`)
   if (flicker.length > 10) console.warn(`  y ${flicker.length - 10} pares más`)
 }
-const tallest = block.edificios.reduce((a, b) => a.h > b.h ? a : b)
-const photo = tallest.frentes.find(({ fuente }) => fuente.startsWith('https:'))?.fuente
 writeFileSync(join(folder, 'lod0.glb'), light.bytes)
 writeFileSync(join(folder, 'lod1.glb'), full.bytes)
 writeFileSync(join(folder, 'manifest.json'), JSON.stringify({
@@ -397,7 +399,7 @@ writeFileSync(join(folder, 'manifest.json'), JSON.stringify({
   city_id: block.ciudad,
   center: block.centro,
   height_m: Math.round(full.height * 100) / 100,
-  height_source: SOURCES[tallest.h_fuente] ?? photo ?? 'https://docs.overturemaps.org/attribution/',
+  height_source: 'https://github.com/CoyStan/mexico-3d/blob/main/starter/README.md#altura-del-modelo',
   author: block.autor,
   license: 'CC-BY-4.0',
   units: 'm',

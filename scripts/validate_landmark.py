@@ -339,15 +339,22 @@ def read_surface(gltf, binary, materials, done):
         mirrored = a * (e * i - f * h) - d * (b * i - c * h) + g * (b * f - c * e) < 0
         for primitive in gltf["meshes"][index]["primitives"]:
             attributes, count = primitive["attributes"], accessors[primitive["attributes"]["POSITION"]]["count"]
+            indices = accessors[primitive["indices"]] if "indices" in primitive else None
+            size = indices["count"] if indices else count
+            if (primitive.get("mode", 4) != 4 or len(points) + count > MAX_POINTS
+                    or len(triangles) + size // 3 > MAX_POINTS):
+                return None
+            if indices and (indices["type"] != "SCALAR" or indices["componentType"] not in (5121, 5123, 5125)):
+                raise ValueError("tiene índices de triángulos inválidos. Vuelve a exportarlo.")
             corners = read_numbers(gltf, binary, accessors[attributes["POSITION"]], done)
-            order = (read_values(gltf, binary, accessors[primitive["indices"]], done) if "indices" in primitive
-                     else [(number,) for number in range(count)])
+            order = read_values(gltf, binary, indices, done) if indices else zip(range(count))
             tints = (read_numbers(gltf, binary, accessors[attributes["COLOR_0"]], done) if "COLOR_0" in attributes
                      else repeat((1, 1, 1), count))
-            if (None in (corners, order, tints) or primitive.get("mode", 4) != 4
-                    or max(len(points) + count, len(triangles)) > MAX_POINTS):
+            if None in (corners, order, tints):
                 return None
             order = [len(points) + number for number, in order]
+            if max(order) >= len(points) + count:
+                raise ValueError("un triángulo usa un vértice que no existe. Vuelve a exportarlo.")
             one, two, three = order[::3], order[1::3], order[2::3]
             triangles += zip(one, *((three, two) if mirrored else (two, three)), repeat(primitive.get("material", -1)))
             points += [(a * u + d * v + g * w + x, b * u + e * v + h * w + y, c * u + f * v + i * w + z)
@@ -395,6 +402,7 @@ def read_level(path):
         level.panels |= {value for value, in values or ()}
     materials = read_materials(gltf)
     surface = read_surface(gltf, binary, materials, done)
+    level.surface_unread = surface is None
     if surface:
         level.flicker = find_flicker(*surface, materials)
     return level
@@ -476,6 +484,9 @@ def check(folder):
         if level.unread:
             yield "AVISO", (f"{name}: no se pudieron leer los índices de _PANEL. Comprueba también una carpeta con los "
                             "GLB sin comprimir.")
+        if level.surface_unread:
+            yield "AVISO", (f"{name}: no se revisó el parpadeo por el formato o el tamaño de la geometría. "
+                            "Prueba con triángulos sin comprimir o divide el modelo.")
         if level.flicker and level.flicker.share > FLICKER_SHARE:
             place = ", ".join(f"{axis} = {value:.1f}" for axis, value in zip("xyz", level.flicker.place))
             pair = (f"con los materiales {' y '.join(level.flicker.materials)}" if len(level.flicker.materials) > 1

@@ -48,7 +48,9 @@ def color_at(points, triangle, colors, cell):
     to_c = (y * (bx - ax) - x * (by - ay)) / turned
     mixed = [a + to_b * (b - a) + to_c * (c - a) for a, b, c in zip(*(colors[corner] for corner in corners))]
     # glTF guarda la luz, y la pantalla aclara lo oscuro. Ahí es donde se nota una diferencia
-    return [12.92 * value if value < 0.0031 else 1.055 * value ** (1 / 2.4) - 0.055 for value in mixed]
+    # El índice de textura es un identificador, no una intensidad.
+    return [colors[triangle[0]][0]] + [
+        12.92 * value if value < 0.0031 else 1.055 * value ** (1 / 2.4) - 0.055 for value in mixed[1:]]
 
 
 def look(points, triangles, colors, materials, same):

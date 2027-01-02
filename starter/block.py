@@ -23,6 +23,8 @@ from collections import Counter
 from functools import cache
 from pathlib import Path
 from typing import NamedTuple
+from urllib.error import HTTPError
+from urllib.parse import urlsplit
 from urllib.request import urlopen
 
 import numpy as np
@@ -48,6 +50,7 @@ NARROW, SQUARE, BROAD, SMALL = (.86, .16, .78), (1.14, .30, .76), (1.5, .36, .76
 WINDOWS, DECKS, POSTS, HALL = range(4)
 # A veces una huella junta varias casas. Cada una tiene más o menos este frente.
 LOT = 8.5
+MIN_FRONT = 2.95
 
 
 class Lot(NamedTuple):
@@ -141,10 +144,18 @@ def rows(name, address, state):
     for part in ("", "_1", "_2"):
         path = downloads / f"{name}-{state}{part}.zip"
         if not path.exists():
-            with urlopen(INEGI + address.format(state + part), timeout=60) as answer:
-                save(path, answer.read())
-        # Donde no hay archivo, el INEGI responde con una página.
+            try:
+                with urlopen(INEGI + address.format(state + part), timeout=60) as answer:
+                    save(path, answer.read())
+            except HTTPError as error:
+                if part or error.code != 404:
+                    raise
+                continue
+        # En lugar del archivo completo a veces hay dos partes. Nunca guardes media descarga como definitiva.
         if not zipfile.is_zipfile(path):
+            path.unlink(missing_ok=True)
+            if part:
+                raise ValueError(f"El INEGI no mandó un ZIP válido para {path.name}")
             continue
         with zipfile.ZipFile(path) as archive:
             table = max(archive.infolist(), key=lambda file: file.file_size)
@@ -158,7 +169,7 @@ def rows(name, address, state):
 
 def read_town(town):
     """Por manzana: qué parte de las viviendas tiene tinaco y auto, y los negocios que dan a la calle."""
-    path = downloads / f"viviendas-y-negocios-{town}.json"
+    path = downloads / f"viviendas-y-negocios-v2-{town}.json"
     if path.exists():
         return json.loads(path.read_text(encoding="utf-8"))
     known = {}
@@ -286,7 +297,7 @@ def faces_street(house, a, b):
     # A una casa que ya está en la orilla le bastan 3 m libres.
     if not outline.contains(start):
         return not in_front(house, a, b, 3)
-    crossing = line.intersection(outline.exterior)
+    crossing = line.intersection(outline.boundary)
     return not crossing.is_empty and not in_front(house, a, b, max(3, .4 + crossing.distance(start)))
 
 
@@ -300,15 +311,20 @@ def first_floor(house, a, b):
     return math.ceil(house["pisos"] * (2 + step) / 6) if step else None
 
 
+def street_side(house, a, b, first):
+    """El plano y el nivel de detalle deben pedir los mismos lados, incluso después de una edición."""
+    return first == 0 and house.get("_tipo", WINDOWS) in (WINDOWS, HALL) and faces_street(house, a, b)
+
+
 def draw_walls(house, finished):
     """Pone las ventanas de los muros de atrás y entrega los que dan a la calle, para vestirlos después."""
     for patio, side, a, b in walls(house):
         length, first = math.dist(a, b), first_floor(house, a, b)
-        if first is None or length < 2.95 or (patio, side) in finished:
+        if first is None or length < MIN_FRONT or (patio, side) in finished:
             continue
         street = [ground(*corner) - house["_suelo"] for corner in (a, b)]
         openings = paint_wall(house, length, street, first)
-        if not patio and not first and house["_tipo"] in (WINDOWS, HALL) and faces_street(house, a, b):
+        if not patio and street_side(house, a, b, first):
             bays = 1 if house["_tipo"] == HALL else max(1, int(length / 3))
             single = house["pisos"] > 3 or length <= 14 or bays == 1 or "nombre" in house
             lots = 1 if single else round(length / LOT)
@@ -395,6 +411,46 @@ def furnish_roof(house):
         house["cuarto"] = True
 
 
+def documented(front):
+    source = front["fuente"]
+    if not isinstance(source, str) or not front.get("partes"):
+        return False
+    if source.strip() == "foto propia":
+        return True
+    url = urlsplit(source.strip())
+    return url.scheme == "https" and bool(url.hostname) and "..." not in source
+
+
+def complete_fronts(house):
+    """Una foto de un tramo no documenta el resto del muro que el modelo rellena sin ventanas."""
+    if "_lugar" not in house:
+        return False
+    for front in house["frentes"]:
+        if front.get("calle") and (front.get("patio") or front["lado"] not in range(len(house["planta"]))):
+            return False
+    for patio, side, a, b in walls(house):
+        if patio or a == b:
+            continue
+        fronts = [f for f in house["frentes"] if not f.get("patio") and f["lado"] == side]
+        length = math.dist(a, b)
+        if not any(f.get("calle") for f in fronts):
+            # Las partes trazadas a mano no tienen la máscara de ventanas de la huella original.
+            first = 0 if "parte_de" in house else first_floor(house, a, b)
+            if length < MIN_FRONT or not street_side(house, a, b, first):
+                continue
+        end = 0
+        for front in sorted(fronts, key=lambda f: f["de"]):
+            if front.get("calle") is not True or not documented(front) or front["a"] <= front["de"]:
+                return False
+            if front["de"] != end:
+                return False
+            end = front["a"]
+        # Redondear ambas esquinas y el ancho por separado puede sumar hasta 1.92 cm.
+        if not fronts or abs(end - length) > .02:
+            return False
+    return True
+
+
 def stand_fronts(house, level=None):
     """Una fachada de verdad se mide desde el pie de su puerta. Ahí queda, y la casa toma su altura.
 
@@ -478,7 +534,7 @@ blocks = [block for path in sorted(city.glob("manzanas-*.geojson"))
           if block["properties"]["cvegeo"] == key]
 if not blocks:
     sys.exit(f"Esta ciudad no tiene una manzana con la clave {key}")
-area = max(shapely.get_parts(shape(blocks[0]["geometry"])), key=shapely.area)
+area = shapely.union_all([shape(block["geometry"]) for block in blocks])
 listed = read_json(listing) if listing.exists() else {}
 # En la lista, la clave puede venir en minúsculas.
 name = next((one for one in listed if one.upper() == key), key)
@@ -491,7 +547,7 @@ saved = read_json(description) if description.exists() else {"edificios": []}
 # Las casas ya descritas se miden desde su centro, así que ese ya no cambia.
 center = saved.get("centro") or entry.get("centro") or [round(part, 6) for part in area.centroid.coords[0]]
 origin, unit = to_units(*center), EARTH * math.cos(math.radians(center[1])) / UNITS
-outline = Polygon(to_metres(to_units(*point) for point in area.exterior.coords))
+outline = shapely.transform(area, lambda points: np.array(to_metres(to_units(*p) for p in points)))
 for house in saved["edificios"]:
     for front in house["frentes"]:
         missing = [field for field in ("lado", "de", "a", "muro", "fuente") if field not in front]
@@ -510,9 +566,13 @@ first_corner = re.compile(r"\[(-?[\d.]+), ?(-?[\d.]+)\]")
 houses, polygons, heights = [], [], []
 with source.open(encoding="utf-8") as lines:
     for line in lines:
-        lng, lat = map(float, first_corner.search(line).groups())
-        if not (west < lng < east and south < lat < north):
-            continue
+        # Al mostrar el modelo se ocultan todas las cajas de la clave, incluso las que cruzan el borde.
+        if key not in line:
+            first = first_corner.search(line)
+            if first:
+                lng, lat = map(float, first.groups())
+                if not (west < lng < east and south < lat < north):
+                    continue
         building = json.loads(line)
         properties = building["properties"]
         for number, part in enumerate(shapely.get_parts(shape(building["geometry"]))):
@@ -535,11 +595,23 @@ with source.open(encoding="utf-8") as lines:
                 houses[-1]["nombre"] = properties["names"]["primary"]
 if not houses:
     sys.exit(f"La manzana {key} no tiene edificios")
+# Al dividir una casa, la otra parte es vecina. El muro compartido no da a la calle.
+whole = {house["id"]: house for house in houses}
+for part in finished.values():
+    if part["id"] not in divided and "parte_de" not in part:
+        continue
+    footprint = Polygon(part["planta"], part.get("patios"))
+    if part["id"] in whole:
+        polygons[whole[part["id"]]["_lugar"]] = footprint
+    elif part.get("parte_de") in whole:
+        part["_lugar"] = len(polygons)
+        polygons.append(footprint)
+        heights.append(part["h"])
 neighbours = shapely.STRtree(polygons)
 try:
     town = read_town(key[:5])
 except Exception as problem:
-    print(f"Sin tinacos, autos ni negocios del INEGI: {problem}")
+    print(f"Sin datos del INEGI para tinacos, autos y negocios. Repite el comando: {problem}", file=sys.stderr)
     town = {}
 known = town.get(key, {})
 
@@ -581,7 +653,6 @@ for house in houses:
     stand_fronts(house)
     lots += [(house, lot) for lot in draw_walls(house, sides)]
 # Las partes de una casa se apoyan en el mismo lugar que ella, o sus muros no coincidirían.
-whole = {house["id"]: house for house in houses}
 for part in finished.values():
     if part.get("parte_de") in whole:
         part |= {name: whole[part["parte_de"]][name] for name in ("ancla", "pie", "_suelo")}
@@ -618,7 +689,7 @@ if subprocess.run([node, STARTER / "block.mjs", folder]).returncode:
     sys.exit("La descripción quedó guardada, pero no los modelos")
 streets = Counter(place[2] for place in known.get("negocios", []))
 on_street = [front for house in houses for front in house["frentes"] if front.get("calle")]
-level = 3 if on_street and all(front["fuente"] != "generado" for front in on_street) else 2
+level = 3 if on_street and all(map(complete_fronts, houses)) else 2
 # La lista se lee otra vez, porque mientras tanto pudo cambiar.
 listed = read_json(listing) if listing.exists() else {}
 listed[name] = entry | {"lugar": entry.get("lugar") or max(streets, key=streets.get, default=""),

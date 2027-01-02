@@ -132,9 +132,12 @@ async function createStage(map, origin, current, material) {
       root.updateMatrixWorld(true)
       root.traverse(mesh => {
         anchors = mesh.userData.anchors ?? anchors
-        // Un modelo que no dice de qué es cada superficie conserva su propio material.
-        if (shared && mesh.geometry?.attributes._panel) mesh.material = shared
         if (!mesh.isMesh) return
+        // Solo block.mjs usa el cuarto canal como luz del cielo y este diccionario de paneles.
+        const { color, _panel } = mesh.geometry.attributes
+        if (shared && mesh.userData.blockLook === 1 && _panel && color?.itemSize === 4 && !mesh.material.map) {
+          mesh.material = shared
+        }
         const geometry = mesh.geometry.clone()
         const packed = geometry.attributes.position
         const position = new THREE.BufferAttribute(new Float32Array(packed.count * 3), 3)

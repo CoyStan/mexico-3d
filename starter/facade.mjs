@@ -197,7 +197,7 @@ const PARTS = {
   poligono: { ...LOOSE, puntos: NEEDED, vuelo: 0.05, z: 0, solo: null },
 }
 const CHOICES = {
-  material: ['muro', 'piedra', 'madera', 'metal', 'vidrio', 'teja'],
+  material: ['muro', 'piedra', 'madera', 'metal', 'vidrio', 'tela', 'teja'],
   eje: ['x', 'y', 'z'],
   adorno: ['recto', 'rizos', 'rombos'],
   abierto: ['no', 'izquierda', 'derecha', 'ambos'],
@@ -209,7 +209,7 @@ const COLORS = ['color', 'vidrio', 'losa', 'madera', 'letra', 'luz']
 function mistake(field, value) {
   if (CHOICES[field]) return !CHOICES[field].includes(value) && `uno de ${CHOICES[field].join(', ')}`
   if (COLORS.includes(field)) return !/^#[0-9a-f]{6}$/i.test(value) && 'un color "#rrggbb"'
-  if (field === 'texto') return typeof value !== 'string' && 'un texto'
+  if (field === 'texto') return (typeof value !== 'string' || !value.trim()) && 'un texto no vacío'
   if (field === 'colgado') return typeof value !== 'boolean' && 'true o false'
   if (field === 'puntos') return !(value?.length > 2) && 'una lista de tres o más puntos [x, y] o [x, y, z]'
   if (field === 'cuadros' || field === 'paneles') return value?.length !== 2 && '[columnas, filas]'
@@ -230,7 +230,7 @@ function readFields(table, given, where, errors) {
       // `true` pone la pieza de costumbre, y un color solo le cambia el color.
       if (typeof value === 'string') value = { color: value }
       value = readFields(SUBPARTS[field], value === true ? {} : value, `${where}, ${field}`, errors)
-    } else if (value !== usual && value !== false && mistake(field, value)) {
+    } else if (value !== usual && (!SUBPARTS[field] || value !== false) && mistake(field, value)) {
       errors.push(`${where}: "${field}" debe ser ${mistake(field, value)}, y dice ${JSON.stringify(value)}.`)
     }
     return [field, value || (value === 0 ? 0 : null)]

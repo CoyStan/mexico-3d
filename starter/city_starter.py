@@ -66,6 +66,8 @@ if options.look:
 # Con --look no caben tantos datos en una tesela del zoom 13, y la página dibuja edificios desde el 14.
 # Una casa en la orilla de dos teselas va completa en ambas, para que no se le corten las ventanas.
 zooms = "-Z14 -z15 --no-clipping --force" if options.look else "-Z13 -z15"
+if options.terrain and not options.look:
+    zooms += " --force"
 build = (f"tippecanoe -o {name}.pmtiles -l buildings -P {zooms} -y height -y num_floors{extra} "
          f"--drop-densest-as-needed --extend-zooms-if-still-dropping {source}")
 config = dict(id=name, bbox=bbox, center=center, layer="buildings",

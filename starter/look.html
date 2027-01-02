@@ -35,7 +35,9 @@ const [city, trees] = await Promise.all([
 const months = trees && new Intl.DateTimeFormat('es', { month: 'long', year: 'numeric', timeZone: 'UTC' })
   .formatRange(new Date(trees.dates[0]), new Date(trees.dates.at(-1)))
 
-const slow = slowDevice(document.createElement('canvas'))
+const probe = document.createElement('canvas')
+const slow = slowDevice(probe)
+probe.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext()
 function choosePower() {
   if (slow || savingPower()) return 'low'
   return matchMedia('(pointer: coarse)').matches ? 'phone' : 'full'

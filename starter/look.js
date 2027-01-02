@@ -489,12 +489,14 @@ function simplifyTerrain(map) {
     if (map.terrain) map.terrain.meshSize = 32
   })
   if (map.getTerrain()) map.setTerrain(map.getTerrain())
-  // Si un celular le quita los gráficos a la página, MapLibre 6.23.1 deja huecos en el suelo con relieve.
-  // Se quitan al ponerlo de nuevo.
-  map.on('webglcontextrestored', () => map.once('idle', () => {
+  // Antes de que MapLibre 6.23.1 descarte el estilo, separa el relieve. De lo contrario el nuevo
+  // contexto intenta reutilizar texturas del anterior y deja huecos en el suelo.
+  map.getCanvas().addEventListener('webglcontextlost', () => {
     const relief = map.getTerrain()
-    if (relief) map.setTerrain(null).setTerrain(relief)
-  }))
+    if (!relief) return
+    map.setTerrain(null)
+    map.once('webglcontextrestored', () => map.once('style.load', () => map.setTerrain(relief)))
+  }, true)
 }
 
 /**
@@ -552,7 +554,13 @@ export function addLook(map, { buildings, streets, power = 'full' }) {
   map.addLayer({ id: 'suelo', type: 'background', paint: { 'background-color': LAND } }, above)
   if (streets) addStreets(map, streets, above)
   addBuildings(map, buildings)
-  for (const id of new Set([buildings.source, streets?.source ?? buildings.source])) keepDistance(map, id)
+  const sources = new Set([buildings.source, streets?.source ?? buildings.source])
+  function setDistance() {
+    for (const id of sources) keepDistance(map, id)
+  }
+  setDistance()
+  // Al recuperar los gráficos MapLibre crea fuentes nuevas, incluso en ciudades sin relieve.
+  map.on('webglcontextrestored', () => map.once('style.load', setDistance))
   thinShadows(map)
 
   /** 'low' es para un equipo lento o que ahorra batería. Quedan los colores, los techos y la luz. */

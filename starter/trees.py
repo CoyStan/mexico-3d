@@ -115,7 +115,7 @@ def read_shapes():
             shapes.append(shape(building["geometry"]))
             heights.append(building["properties"].get("height") or 3)
     for street in json.loads(options.streets.read_text(encoding="utf-8"))["features"]:
-        if street["properties"]["tipo"] in ("calle", "agua"):
+        if street["properties"]["tipo"] in ("calle", "piso", "agua"):
             shapes.append(shape(street["geometry"]))
             heights.append(0)
     return shapely.transform(np.array(shapes), to_pixels), np.array(heights)

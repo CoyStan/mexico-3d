@@ -383,6 +383,7 @@ function createKit(gl) {
     return 4 * Math.floor(i / 6) + [0, 1, 2, 2, 1, 3][i % 6]
   })
   gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, corners, gl.STATIC_DRAW)
+  gl.bindVertexArray(null)
   return { crown, wood, leaves, vertices, blocks: gl.createBuffer(), rows: 0 }
 }
 
@@ -488,7 +489,10 @@ export function addTrees(map, { folder = 'arboles/', tiles: names, power = 'full
 
     // Cada rama tiene su lado claro hacia el cielo y un poco hacia el sol.
     const light = SUNWARD.map((part, axis) => 0.6 * part + (axis === 2 ? 0.55 : 0))
-    const rise = unit(light.map((part, axis) => part - along(light, ...back) * back[axis]))
+    // Al mirar en la dirección de la luz, su proyección se anula y la copa daría media vuelta.
+    const across = along(light, ...right)
+    const sky = Math.max(0.12, -along(light, ...up))
+    const rise = unit(right.map((part, i) => across * part - sky * up[i]))
     const aside = unit(cross(rise, back))
 
     // De metros desde el centro a la pantalla.
@@ -656,14 +660,18 @@ export function addTrees(map, { folder = 'arboles/', tiles: names, power = 'full
         }
       }
       if (!kit) return
-      gl.disable(gl.CULL_FACE)
-      gl.enable(gl.DEPTH_TEST)
       view = look(defaultProjectionData.mainMatrix)
-      if (view.blocks) send(gl)
-      if (level.shade) drawShade(gl)
+      if (!view.blocks) return
+      send(gl)
+      if (level.shade && (map.getZoom() >= 15 || map.getPitch() <= 30)) {
+        gl.disable(gl.CULL_FACE)
+        gl.enable(gl.DEPTH_TEST)
+        drawShade(gl)
+        gl.bindVertexArray(null)
+      }
     }), map.getLayer('volumen') && 'volumen')
     map.addLayer(layer('arboles', gl => {
-      if (!kit) return
+      if (!kit || !view?.blocks) return
       gl.disable(gl.CULL_FACE)
       gl.enable(gl.DEPTH_TEST)
       drawTrees(gl)

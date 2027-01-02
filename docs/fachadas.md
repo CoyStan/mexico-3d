@@ -88,7 +88,7 @@ Todo va en metros. `x` se mide desde la orilla izquierda vista desde la calle, y
 | `cilindro` | `x`, `y` del centro de su base, `radio`, `largo`, `eje`: `"y"` hacia arriba, `"x"` a lo largo o `"z"` hacia la calle (`"y"`), `punta`, el radio final, `color`, `material` |
 | `poligono` | `puntos` `[x, y]` con `vuelo`, o `[x, y, z]` para una lámina como un toldo, `color`, `material` |
 
-`material` es `muro` si no dices otra cosa, `piedra`, `madera`, `metal`, `vidrio` o `teja`. Todas menos `banda` aceptan `z`, que las separa del muro o las mete en un nicho si es negativa, y `solo`: con `"lod1"` salen nada más en computadoras y con `"lod0"` en celulares.
+`material` es `muro` si no dices otra cosa, `piedra`, `madera`, `metal`, `vidrio`, `tela` o `teja`. Las piezas sobre el muro, salvo `banda`, aceptan `z`, que las separa del muro o las mete en un nicho si es negativa, y `solo`: con `"lod1"` salen nada más en computadoras y con `"lod0"` en celulares.
 
 **Casos especiales:**
 
@@ -174,7 +174,7 @@ Everything is in meters. `x` runs from the left end seen from the street, and `y
 | `cilindro` | `x`, `y` of the center of its base, `radio`, `largo` (length), `eje` (axis): `"y"` up, `"x"` along the wall or `"z"` towards the street (`"y"`), `punta`, the radius at its end, `color`, `material` |
 | `poligono` | `puntos` `[x, y]` with `vuelo`, or `[x, y, z]` for a sheet such as an awning, `color`, `material` |
 
-`material` is `muro` unless you say otherwise, `piedra`, `madera`, `metal`, `vidrio` or `teja` (wall, stone, wood, metal, glass, tile). All but `banda` take `z`, which moves them away from the wall, or into a `nicho` if it's negative, and `solo`: `"lod1"` shows them on computers only and `"lod0"` on phones only.
+`material` is `muro` unless you say otherwise, `piedra`, `madera`, `metal`, `vidrio`, `tela` or `teja` (wall, stone, wood, metal, glass, fabric, tile). On-wall parts except `banda` take `z`, which moves them away from the wall, or into a `nicho` if it's negative, and `solo`: `"lod1"` shows them on computers only and `"lod0"` on phones only.
 
 **Special cases:**
 

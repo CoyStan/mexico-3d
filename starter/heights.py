@@ -198,7 +198,7 @@ def faces_street(points, out, own):
     """Si entre un punto de un muro y la orilla de su manzana, a menos de 15 m, no hay otro edificio."""
     edge, start = edges[own], shapely.points(points + .4 * out)
     looks = shapely.linestrings(np.stack((points + .4 * out, points + 15 * out), axis=1))
-    crossing = shapely.intersection(looks, shapely.get_exterior_ring(edge))
+    crossing = shapely.intersection(looks, shapely.boundary(edge))
     # A una casa que ya está en la orilla le bastan 3 m libres.
     reach = np.where(shapely.contains(edge, start), np.maximum(3, shapely.distance(start, crossing) + .4), 3)
     street = np.isfinite(reach) & ~shapely.is_missing(edge)
@@ -362,8 +362,10 @@ neighbours = shapely.STRtree(shapely.polygons(rings))
 edge_of = dict.fromkeys(blocks)
 for path in block_files:
     for block in json.loads(Path(path).read_text(encoding="utf-8"))["features"]:
-        if block["properties"]["cvegeo"] in edge_of:
-            edge_of[block["properties"]["cvegeo"]] = to_metres(shape(block["geometry"]))
+        key = block["properties"]["cvegeo"]
+        if key in edge_of:
+            piece = to_metres(shape(block["geometry"]))
+            edge_of[key] = piece if edge_of[key] is None else edge_of[key].union(piece)
 edges = np.array([edge_of[key] for key in blocks])
 groups = [open_sides(some) for some in np.array_split(np.arange(len(shapes)), len(shapes) // 20_000 + 1)]
 sides, above = (np.concatenate(group) for group in zip(*groups))

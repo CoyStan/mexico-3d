@@ -112,7 +112,9 @@ Probado con MapLibre 6.23.1 y Three.js r188. El ejemplo 1 usa las cajas del [sta
 import { savingPower, slowDevice } from './device.js'
 
 // Decide una sola vez, antes de descargar modelos
-const lowPower = slowDevice(document.createElement('canvas')) || savingPower() === true
+const probe = document.createElement('canvas')
+const lowPower = slowDevice(probe) || savingPower() === true
+probe.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext()
 
 // Agrega líneas a un material. La lista de lo agregado le sirve también de nombre, así Three.js no lo confunde con otro
 const added = new WeakMap()
@@ -248,7 +250,7 @@ discs.frustumCulled = false; discs.visible = night; scene.add(discs)
 
 // Seis metros de ancho a cualquier zoom, y más chicos los que están lejos
 const size = { value: 1 }, metres = 6
-const fitDiscs = () => { size.value = metres * devicePixelRatio * 512 * 2 ** map.getZoom() / (40075016.7 * Math.cos(map.getCenter().lat * Math.PI / 180)) }
+const fitDiscs = () => { size.value = metres * map.getPixelRatio() * 512 * 2 ** map.getZoom() / (40075016.7 * Math.cos(map.getCenter().lat * Math.PI / 180)) }
 extend(discs.material, 'disc', shader => {
   Object.assign(shader.uniforms, { discSize: size, centre: { value: map.getContainer().clientHeight / 2 / Math.tan(map.getVerticalFieldOfView() * Math.PI / 360) } })
   shader.vertexShader = shader.vertexShader

@@ -227,4 +227,8 @@ Si ya tienes un visor con `look.js`, copia también [block-look.js](block-look.j
 
 Agrega a tus créditos «Fuente: INEGI, Censo de Población y Vivienda 2020 y DENUE».
 
+### Altura del modelo
+
+En las manzanas generadas, `height_m` mide desde el origen local hasta el vértice más alto de `lod1.glb`. Incluye el desnivel de la base y elementos como tinacos o cuartos de azotea. Es una dimensión calculada del modelo. `height_source` enlaza este método. En el nodo del GLB, `extras.modelHeight` identifica la casa que aporta ese vértice, la altura de su muro y la procedencia de esa altura en `manzana.json`. Para un monumento individual sigue el requisito de medición del [estándar](../spec/LANDMARK_SPEC.md).
+
 **English:** Generate a local working folder, build Overture building tiles, add OSM streets, turn INEGI's bare-earth terrain into ready tiles with `terrain.py`, then publish your viewer and contribute its metadata. Block-by-block detail is optional: `--blocks` tags each building with its official block, and `blocks.js` swaps boxes for models up close. `--look` adds measured heights, colors, streets and trees from open data, plus a ready page that draws windows, light and shadows on the same boxes. Where each tree stands and how tall it is comes from satellite imagery, whose date the page shows. Its shape, color and kind are generated. `block.py` then models a whole block with one command, and [Real fronts](../docs/fachadas.md#real-fronts) explains how to replace its made-up windows with the ones in a photo.

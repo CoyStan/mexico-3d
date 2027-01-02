@@ -92,8 +92,15 @@ def read_around(zoom):
                     if problem.code == 404:
                         continue
                     raise
-            with rasterio.open(path) as file:
-                red, green, blue = file.read((1, 2, 3)).astype("float32")
+            try:
+                with rasterio.open(path) as file:
+                    if file.driver != "WEBP" or file.shape != (512, 512) or file.count < 3:
+                        raise ValueError("Se esperaba una tesela WebP de 512 por 512 con tres canales")
+                    red, green, blue = file.read((1, 2, 3)).astype("float32")
+            except (OSError, rasterio.errors.RasterioError, ValueError) as problem:
+                # A veces el servidor contesta con una página de error y código 200.
+                path.unlink(missing_ok=True)
+                raise OSError(f"{name}: {problem}") from problem
             place = slice(row * 512, row * 512 + 512), slice(column * 512, column * 512 + 512)
             ground[place] = red * 256 + green + blue / 256 - 32768
     # Se leen completas y aquí se recortan a las nuestras.

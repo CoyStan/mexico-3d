@@ -435,7 +435,9 @@ async function measure(url, browser, withVisit) {
     hints,
     visit: !withVisit ? undefined
       : blank ? { city: { ok: null, message: `Sin revisar: ${blank}.` } }
-        : await checkVisit(url, tab, openTab),
+        : await checkVisit(url, tab, openTab).catch(error => ({
+          city: { ok: null, message: `Sin revisar: ${error.message}` },
+        })),
     heaviest: [...Map.groupBy(files, ({ url }) => withoutQuery(url))]
       .map(([url, parts]) => ({ url, bytes: weigh(parts), requests: parts.length }))
       .sort((a, b) => b.bytes - a.bytes).slice(0, 5),

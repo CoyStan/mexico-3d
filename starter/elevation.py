@@ -32,7 +32,7 @@ def download(address, path):
 
 def sheet(lng, lat):
     """La clave de la hoja 1:10 000 del INEGI donde cae un punto, por ejemplo E14C57D2."""
-    column, row = int((lng + 180) % 6 * 18), int(-lat % 4 * 16)
+    column, row = int((lng + 180) % 6 * 18), min(63, int((4 - lat % 4) * 16))
     million = "ABCDEFGHI"[int(lat // 4)] + str(int((lng + 180) // 6) + 1)
     quarter = "ABCD"[row // 32 * 2 + column // 54]
     fifty = f"{row % 32 // 4 + 1}{column % 54 // 6 + 1}"

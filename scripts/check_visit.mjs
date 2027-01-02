@@ -235,7 +235,8 @@ function findButton(words) {
       (words ? new RegExp(words, 'i').test(name) : text.length < 40 && !/^[×✕✖x]\b|cerrar|close|compart|share/i.test(name))
   }).sort((a, b) => b.text.length - a.text.length)
   if (!found) return
-  tried.add(found.item).add(found.name)
+  tried.add(found.item)
+  if (found.name) tried.add(found.name)
   return { x: found.x, y: found.y }
 }
 
