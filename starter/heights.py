@@ -390,8 +390,15 @@ for path in block_files:
 edges = np.array([edge_of[key] for key in blocks])
 groups = [open_sides(some) for some in np.array_split(np.arange(len(shapes)), len(shapes) // 20_000 + 1)]
 sides, above = (np.concatenate(group) for group in zip(*groups))
-# A veces dos huellas se enciman. Con sus techos a la misma altura, ahí parpadearían al mover el mapa.
 one, two = shapely.STRtree(shapes).query(shapes, predicate="intersects")
+# En el mapa de Tijuana, una torre viene partida en varias piezas. Las que se tocan y miden lo mismo llevan los
+# colores de la primera. En casas bajas no, porque las vecinas también miden lo mismo.
+tower = (one != two) & (tall[one] > 12) & np.isclose(tall[one], tall[two])
+piece, beside, first = one[tower], two[tower], np.arange(len(shapes))
+while (later := first[piece] > first[beside]).any():
+    np.minimum.at(first, piece[later], first[beside[later]])
+pieces, painted = set(piece.tolist()), {}
+# A veces dos huellas se enciman. Con sus techos a la misma altura, ahí parpadearían al mover el mapa.
 stacked = (one < two) & ~shapely.touches(shapes[one], shapes[two])
 one, two, tall = one[stacked], two[stacked], tall.round(1)
 while (same := two[np.isclose(tall[one], tall[two])]).size:
@@ -408,7 +415,7 @@ with open(target, "w", encoding="utf-8") as output:
     for i, building in enumerate(read(source)):
         properties, photo = building["properties"], pictured.get(i, {})
         # El mismo edificio sale siempre con los mismos colores.
-        luck = random.Random(building["id"])
+        luck = random.Random(painted.setdefault(first[i], building["id"]) if i in pieces else building["id"])
         wall = luck.choices(list(WALLS), WALLS.values())[0]
         roof = luck.choices(list(ROOFS), ROOFS.values())[0]
         if facade(properties):
