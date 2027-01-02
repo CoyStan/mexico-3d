@@ -2,6 +2,43 @@
 
 Empieza con unas cuadras que conozcas. Así podrás detectar un edificio duplicado, una calle desplazada o una altura poco creíble antes de procesar toda la ciudad. Este flujo funciona sin catastro municipal.
 
+## Un pueblo, por su nombre
+
+Si lo que quieres es un pueblo, basta con su nombre. Sirve para cualquier localidad de México, también para un caserío. Instala Python 3.11 o posterior y [tippecanoe](https://github.com/felt/tippecanoe), y desde la raíz del repositorio ejecuta:
+
+```sh
+python3 -m venv .venv
+. .venv/bin/activate
+python3 -m pip install overturemaps numpy pyproj rasterio 'shapely>=2.1'
+python3 starter/city_starter.py --town "Real de Catorce"
+sh work/real-de-catorce/build.sh
+python3 -m http.server --directory work/real-de-catorce/publicar
+```
+
+Abre <http://localhost:8000> y ahí está. El asistente busca el pueblo en el catálogo del INEGI, con o sin acentos, y calcula el rectángulo con sus manzanas. Prepara todo lo que explican las secciones de abajo: casas con su altura, calles, árboles y relieve. Tarda unos tres minutos, casi todo en descargas.
+
+Si hay varios con ese nombre, los muestra con su municipio, su estado y cuánta gente vive ahí. Repite el comando con la clave del tuyo, por ejemplo `--town 260030001`, o dile dónde queda: `--town "Álamos, Sonora"`. Con `--name` eliges otro nombre para la carpeta, y con `--bbox` otro rectángulo.
+
+Al terminar, `build.sh` te dice:
+
+- Cuántos edificios encontró y cuántas viviendas contó el censo. Si hay menos edificios que viviendas, faltan casas en los datos abiertos, y puedes dibujarlas en [OpenStreetMap](https://www.openstreetmap.org).
+- Cuántas alturas se midieron y cuántas se suponen de un piso. En un pueblo casi siempre mide Google, porque al INEGI le cuesta ver casas tan bajas y no tiene su modelo de 5 m en todo el país.
+- Dónde abre el mapa: en la plaza o la iglesia, si alguien las mapeó, o donde hay más casas. Para cambiarlo, edita `opening` en `config.json` y repite `python3 starter/publish.py work/real-de-catorce`.
+- Si el INEGI ubica tu pueblo lejos de las casas, como pasa en algunos caseríos. Entonces dale su rectángulo con `--bbox`.
+
+Donde el INEGI no dibujó manzanas, como en muchos caseríos, las calles quedan sin banquetas.
+
+### Publícalo gratis
+
+`publicar` lleva solo lo que abre quien visita tu pueblo, sin las descargas. Casi siempre pesa menos de 3 MB.
+
+- **GitHub Pages:** sube el contenido de la carpeta a un repositorio público. En **Settings > Pages** elige la rama `main` y la carpeta `/ (root)`. En un par de minutos queda en `https://tu-usuario.github.io/tu-repositorio/`.
+- **Cloudflare Pages:** no necesitas git. En **Workers & Pages** escoge **Create application > Get started > Drag and drop your files** y arrastra la carpeta. Cada archivo puede pesar hasta 25 MB. Ahí el mapa se descarga completo en lugar de por partes, así que conviene para pueblos y no para ciudades.
+
+Después completa la ficha que quedó en `work/real-de-catorce/cities/` y [súmala al registro](../CONTRIBUTING.md). `publish.py` también sirve con una ciudad hecha con `--look`.
+
+Las secciones que siguen explican cada paso, por si quieres hacer una ciudad o cambiar algo.
+
 ## 1. Delimita el área
 
 Usa un rectángulo en grados WGS84 con el orden oeste, sur, este, norte. El ejemplo cubre unas cuadras del centro de Acapulco. Desde la raíz del repositorio ejecuta lo siguiente con Python 3.11 o posterior.
@@ -231,4 +268,4 @@ Agrega a tus créditos «Fuente: INEGI, Censo de Población y Vivienda 2020 y DE
 
 En las manzanas generadas, `height_m` mide desde el origen local hasta el vértice más alto de `lod1.glb`. Incluye el desnivel de la base y elementos como tinacos o cuartos de azotea. Es una dimensión calculada del modelo. `height_source` enlaza este método. En el nodo del GLB, `extras.modelHeight` identifica la casa que aporta ese vértice, la altura de su muro y la procedencia de esa altura en `manzana.json`. Para un monumento individual sigue el requisito de medición del [estándar](../spec/LANDMARK_SPEC.md).
 
-**English:** Generate a local working folder, build Overture building tiles, add OSM streets, turn INEGI's bare-earth terrain into ready tiles with `terrain.py`, then publish your viewer and contribute its metadata. Block-by-block detail is optional: `--blocks` tags each building with its official block, and `blocks.js` swaps boxes for models up close. `--look` adds measured heights, colors, streets and trees from open data, plus a ready page that draws windows, light and shadows on the same boxes. Where each tree stands and how tall it is comes from satellite imagery, whose date the page shows. Its shape, color and kind are generated. `block.py` then models a whole block with one command, and [Real fronts](../docs/fachadas.md#real-fronts) explains how to replace its made-up windows with the ones in a photo.
+**English:** For a town, its name is enough: `--town "Real de Catorce"` finds any Mexican town or hamlet in INEGI's catalog, accents optional, prepares everything below, and leaves a small `publicar` folder ready for GitHub Pages or Cloudflare Pages. It also says how many houses may be missing and how many heights are guessed. For a city, generate a local working folder, build Overture building tiles, add OSM streets, turn INEGI's bare-earth terrain into ready tiles with `terrain.py`, then publish your viewer and contribute its metadata. Block-by-block detail is optional: `--blocks` tags each building with its official block, and `blocks.js` swaps boxes for models up close. `--look` adds measured heights, colors, streets and trees from open data, plus a ready page that draws windows, light and shadows on the same boxes. Where each tree stands and how tall it is comes from satellite imagery, whose date the page shows. Its shape, color and kind are generated. `block.py` then models a whole block with one command, and [Real fronts](../docs/fachadas.md#real-fronts) explains how to replace its made-up windows with the ones in a photo.

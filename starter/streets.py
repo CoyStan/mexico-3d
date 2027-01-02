@@ -57,7 +57,7 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--bbox", required=True, help="oeste,sur,este,norte en WGS84")
 parser.add_argument("--buildings", type=Path, required=True, help="edificios, uno por línea")
 parser.add_argument("--out", type=Path, required=True)
-parser.add_argument("blocks", type=Path, nargs="+", help="manzanas del INEGI")
+parser.add_argument("blocks", type=Path, nargs="*", help="manzanas del INEGI. Un caserío puede no tenerlas")
 options = parser.parse_args()
 west, south, east, north = map(float, options.bbox.split(","))
 origin = np.array([(west + east) / 2, (south + north) / 2])
@@ -274,9 +274,9 @@ for path in options.blocks:
             if part.distance(area) < BORDER:
                 keys.append(block["properties"]["cvegeo"])
                 blocks.append(part)
-if not blocks:
+if options.blocks and not blocks:
     sys.exit("Ninguna manzana toca el rectángulo. Revisa la clave de tu municipio.")
-blocks = np.array(blocks)
+blocks = np.array(blocks, object)
 houses = np.array([house.buffer(0) for house, _ in read_lines(options.buildings)])
 house_tree, block_tree = shapely.STRtree(houses), shapely.STRtree(blocks)
 # Las manzanas del INEGI pueden quedar varios metros a un lado de las casas y las calles de OpenStreetMap, y en
@@ -291,12 +291,12 @@ apart = shapely.distance(shapely.centroid(blocks)[:, None], shapely.centroid(zon
 weights = shifts[:, 2] * np.exp(-(apart / ZONE) ** 2)
 moves = weights @ shifts[:, :2] / np.maximum(weights.sum(axis=1, keepdims=True), 1e-9)
 blocks = np.array([shapely.transform(block, lambda points: points + move)
-                   for block, move in zip(blocks, moves)])
+                   for block, move in zip(blocks, moves)], object)
 block_tree, walks = shapely.STRtree(blocks), []
 for i, block in enumerate(blocks):
     others = blocks[[j for j in block_tree.query(block, "dwithin", 40) if j != i]]
     walks.append(add_sidewalk(block, houses[house_tree.query(block, "intersects")], others))
-walks = np.array(walks)
+walks = np.array(walks, object)
 walk_tree, survey = shapely.STRtree(walks), read_survey(set(keys))
 # Aun así, unas casas se salen de su banqueta.
 loose = np.delete(houses, walk_tree.query(houses, "covered_by")[0])
