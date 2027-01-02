@@ -9,6 +9,7 @@
  *   })
  *
  * `streets` es opcional. `power` puede ser 'full', 'phone' o 'low', y setPower lo cambia después.
+ * Con las versiones ligeras de far.py, la ciudad se ve desde el zoom 13 y de lejos cuesta mucho menos.
  *
  * Necesita exactamente MapLibre 6.23.1, porque agrega líneas a su shader. Si otra versión trae un texto
  * distinto, o un equipo no acepta las líneas, quedan las cajas lisas de siempre y la consola lo dice.
@@ -378,8 +379,9 @@ function isDressed(gl, program, shaders) {
 /** Cambia el shader de los edificios justo cuando MapLibre se lo entrega a la tarjeta gráfica. */
 function dressShaders(map, onFailure) {
   const gl = map.getCanvas().getContext('webgl2')
-  const { shaderSource, linkProgram, useProgram, drawElements } = WebGL2RenderingContext.prototype
+  const { shaderSource, linkProgram, useProgram, colorMask, drawElements } = WebGL2RenderingContext.prototype
   let room = 0
+  let paints = true
 
   gl.shaderSource = (shader, text) => {
     let changes
@@ -417,8 +419,15 @@ function dressShaders(map, onFailure) {
     room = shadows.has(program) ? Math.max(16, 0.9 * pixelsPerMeter(map) * map.getPixelRatio()) : 0
     useProgram.call(gl, program)
   }
+  gl.colorMask = (...mask) => {
+    paints = mask[0]
+    colorMask.call(gl, ...mask)
+  }
   gl.drawElements = (mode, count, type, offset) => {
     if (!room) return drawElements.call(gl, mode, count, type, offset)
+    // MapLibre dibuja dos veces lo transparente: una para la profundidad y otra para el color. De una sombra
+    // no se guarda la profundidad, así que la primera no deja nada y cuesta lo mismo.
+    if (!paints) return
     // No deja registro de su profundidad, así que todo lo que se dibuja después la tapa.
     gl.depthMask(false)
     gl.enable(gl.POLYGON_OFFSET_FILL)
@@ -449,17 +458,16 @@ function addBuildings(map, { source, layer }) {
   const from = { source, 'source-layer': layer }
   map.addLayer({
     id: 'contacto', type: 'line', ...from, minzoom: 16, maxzoom: 20.5,
-    layout: { 'line-join': 'round' },
     paint: {
       'line-color': '#2d2a33',
-      // Se desvanece antes de llegar a la banqueta, porque de cerca cada esquina se marca dos veces.
+      // Se desvanece antes de llegar a la banqueta, porque de cerca cada rincón se marca dos veces.
       'line-opacity': ['interpolate', ['linear'], ['zoom'], 19, 0.34, 20.5, 0],
       'line-width': meters(map, 1.8),
       'line-blur': meters(map, 0.9),
     },
   })
   map.addLayer({
-    id: 'sombras', type: 'fill-extrusion', ...from, minzoom: 14,
+    id: 'sombras', type: 'fill-extrusion', ...from, minzoom: 13,
     paint: {
       'fill-extrusion-color': '#37384f',
       'fill-extrusion-opacity': SHADE,
@@ -469,7 +477,7 @@ function addBuildings(map, { source, layer }) {
     },
   })
   map.addLayer({
-    id: 'volumen', type: 'fill-extrusion', ...from, minzoom: 14,
+    id: 'volumen', type: 'fill-extrusion', ...from, minzoom: 13,
     paint: {
       'fill-extrusion-color': ['to-color', ['get', 'facade_color'], '#dccdb2'],
       'fill-extrusion-height': HEIGHT,
@@ -502,13 +510,30 @@ function simplifyTerrain(map) {
 /**
  * A lo lejos, con la vista muy inclinada o con relieve, MapLibre pide teselas con menos detalle. El archivo no
  * las trae, y ahí faltarían las casas. Con esto pide por lo menos el zoom más bajo que sí hay.
+ *
+ * `more` es cuántos zooms pide de más, mientras el archivo los tenga. Con uno, cada tesela mide la mitad por lado,
+ * así que se dibuja menos de lo que queda fuera de la pantalla.
  */
-function keepDistance(map, id) {
+function keepDistance(map, id, more = 0) {
   // Son los números de fábrica. Al ponerlos, la función que escoge el zoom queda a la vista.
   map.setSourceTileLodParams?.(9.314, 3, id)
   const source = map.getSource(id)
   const usual = source.calculateTileZoom
-  if (usual) source.calculateTileZoom = (...view) => Math.max(source.minzoom, usual(...view))
+  if (usual) source.calculateTileZoom = (zoom, ...view) => {
+    // Un archivo que empieza en el zoom 14 no trae versiones ligeras. Desde más lejos serían demasiadas casas.
+    if (more && zoom < source.minzoom) return 0
+    const enough = usual(zoom, ...view)
+    return Math.max(source.minzoom, enough, Math.min(enough + more, source.maxzoom))
+  }
+  if (!more) return
+  // Sin relieve y con la vista inclinada hasta 60 grados, MapLibre usa un mismo zoom en toda la pantalla y no
+  // llama a esa función. Sí la llama si cree que hay relieve, así que escoge las teselas con uno vacío.
+  const tiles = map.style?.tileManagers?.[id]
+  const update = tiles?.update
+  if (update) tiles.update = (camera, world, terrain) => {
+    update.call(tiles, camera, world, terrain ?? { getMinMaxElevation: () => ({}) })
+    tiles.terrain = terrain
+  }
 }
 
 /**
@@ -554,9 +579,10 @@ export function addLook(map, { buildings, streets, power = 'full' }) {
   map.addLayer({ id: 'suelo', type: 'background', paint: { 'background-color': LAND } }, above)
   if (streets) addStreets(map, streets, above)
   addBuildings(map, buildings)
-  const sources = new Set([buildings.source, streets?.source ?? buildings.source])
   function setDistance() {
-    for (const id of sources) keepDistance(map, id)
+    // far.py deja las casas completas en el zoom 16. Con un zoom de más, se ven así desde el 15.
+    keepDistance(map, buildings.source, 1)
+    if (streets && streets.source !== buildings.source) keepDistance(map, streets.source)
   }
   setDistance()
   // Al recuperar los gráficos MapLibre crea fuentes nuevas, incluso en ciudades sin relieve.

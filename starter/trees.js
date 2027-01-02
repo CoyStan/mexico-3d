@@ -28,6 +28,10 @@ const BLOCK = 16
 // Desde qué altura en la pantalla, en píxeles, se distingue el tronco, y desde cuál sus ramas.
 const TRUNK = 30
 const BRANCHES = 130
+// Los bloques se acomodan por lo que mide en la pantalla su árbol más alto, de 3 en 3 píxeles. Los que pasan del
+// último tamaño llevan todas sus ramas.
+const STEP = 3
+const STEPS = 60
 
 const EARTH = 2 * Math.PI * 6371008.8
 const RADIANS = Math.PI / 180
@@ -411,10 +415,14 @@ function readTile(name, buffer) {
       x: (x + (i % CELLS + 0.5) / CELLS) / 2 ** ZOOM,
       y: (y + (Math.floor(i / CELLS) + 0.5) / CELLS) / 2 ** ZOOM,
     }
-    for (let tree = first; tree < first + cell.count; tree++, next += 3) {
-      trees.set([numbers[next], numbers[next + 1], numbers[next + 2], 1000], 4 * tree)
-      cell.tallest = Math.max(cell.tallest, (numbers[next + 2] >> 8) / 4)
-    }
+    // Del más alto al más bajo, para que cada bloque junte árboles parecidos. El byte de arriba es la altura.
+    const order = Array.from({ length: cell.count }, (_, tree) => next + 3 * tree)
+      .sort((a, b) => numbers[b + 2] - numbers[a + 2])
+    order.forEach((from, tree) => {
+      trees.set([numbers[from], numbers[from + 1], numbers[from + 2], 1000], 4 * (first + tree))
+    })
+    cell.tallest = (trees[4 * first + 2] >> 8) / 4
+    next += 3 * cell.count
     first += BLOCK * cell.blocks
     if (cell.count) cells.push(cell)
   }
@@ -429,6 +437,9 @@ export function addTrees(map, { folder = 'arboles/', tiles: names, power = 'full
   let timer
   let rows = 0
   let list
+  // Cuántos bloques a la vista pasan de cada tamaño, y dónde va el siguiente de cada uno.
+  const ends = new Uint32Array(STEPS + 1)
+  const places = new Uint32Array(STEPS + 1)
 
   /** Descarga las teselas cercanas. Cada árbol ocupa seis bytes, así que las que ya llegaron se quedan. */
   function load() {
@@ -516,27 +527,34 @@ export function addTrees(map, { folder = 'arboles/', tiles: names, power = 'full
         if (ahead < -room || Math.abs(along(up, x, y, z)) > half) continue
         if (Math.abs(along(right, x, y, z)) > half * wide) continue
         cell.tile = tile
-        cell.seen = cell.tallest * pixels / Math.max(1, ahead - room)
-        if (cell.seen > 2) cells.push(cell)
+        // Lo más que puede medir ahí un metro, en píxeles.
+        cell.meter = pixels / Math.max(1, ahead - room)
+        if (cell.tallest * cell.meter > 2) cells.push(cell)
       }
     }
-    // Primero lo que más se ve: lo de atrás, que casi no se asoma, así casi no cuesta.
-    cells.sort((a, b) => b.seen - a.seen)
-    let blocks = 0
+    // Primero los bloques que más se ven: lo de atrás, que casi no se asoma, así casi no cuesta. Cuenta cuántos
+    // hay de cada tamaño y luego pone cada uno en su lugar, que es más rápido que ordenarlos.
+    const stepOf = (cell, i) => {
+      const height = (cell.tile.trees[4 * (cell.first + i * BLOCK) + 2] >> 8) / 4
+      return Math.min(STEPS, Math.ceil(height * cell.meter / STEP) || 1)
+    }
+    ends.fill(0)
+    for (const cell of cells) for (let i = 0; i < cell.blocks; i++) ends[stepOf(cell, i) - 1]++
+    for (let step = STEPS - 1; step >= 0; step--) ends[step] += ends[step + 1]
+    places.set(ends)
     for (const cell of cells) {
       const { tile } = cell
-      cell.at = blocks
       for (let i = 0; i < cell.blocks; i++) {
-        list[3 * blocks] = (tile.x - center.x) / center.meter
-        list[3 * blocks + 1] = (tile.y - center.y) / center.meter
-        list[3 * blocks + 2] = tile.row * ROW + cell.first + i * BLOCK
-        blocks += 1
+        const at = 3 * places[stepOf(cell, i)]++
+        list[at] = (tile.x - center.x) / center.meter
+        list[at + 1] = (tile.y - center.y) / center.meter
+        list[at + 2] = tile.row * ROW + cell.first + i * BLOCK
       }
     }
     const middle = move[15] + move[11] * floor
     const scale = 1 / 65536 / 2 ** ZOOM / center.meter
     const perMeter = pixels / far
-    return { matrix: move, eye, back, rise, aside, pixels, perMeter, middle, scale, cells, blocks }
+    return { matrix: move, eye, back, rise, aside, pixels, perMeter, middle, scale, blocks: ends[0] }
   }
 
   /** Manda a la tarjeta gráfica la lista de bloques, y los árboles que llegaron o cambiaron de altura. */
@@ -584,24 +602,23 @@ export function addTrees(map, { folder = 'arboles/', tiles: names, power = 'full
     gl.bindTexture(gl.TEXTURE_2D, kit.trees)
   }
 
-  /** Apunta la lista al cuadro `from`. Regresa cuántos árboles hay de ahí hasta antes del cuadro `to`. */
+  /** Cuántos bloques de la lista, desde el primero, tienen un árbol de más de esos píxeles. */
+  const upTo = size => ends[Math.min(STEPS - 1, Math.floor(size / STEP))]
+
+  /** Apunta la lista al bloque `from`. Regresa cuántos árboles hay de ahí hasta antes del bloque `to`. */
   function aim(gl, from, to) {
-    const { at } = view.cells[from]
-    const last = view.cells[to - 1]
-    gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 12 * at)
-    return BLOCK * (last.at + last.blocks - at)
+    gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 12 * from)
+    return BLOCK * (to - from)
   }
 
   function drawCrowns(gl, values) {
-    const { cells } = view
-    const cards = ({ seen }) => Math.ceil(Math.min(values.boughs, Math.max(1, seen / values.each)))
     prepare(gl, kit.crown, values)
-    // Cada grupo lleva las ramas que pide su árbol más grande, y termina donde ya basta con la mitad.
-    for (let from = 0, to = 0; from < cells.length; from = to) {
-      const most = cards(cells[from])
-      while (to < cells.length && 2 * cards(cells[to]) > most) to++
-      const count = aim(gl, from, to)
-      gl.drawElementsInstanced(gl.TRIANGLES, 6 * most, gl.UNSIGNED_BYTE, 0, count)
+    // Cada grupo lleva justo las ramas que pide su árbol más alto.
+    for (let most = values.boughs, from = 0; most > 0; most--) {
+      const to = upTo((most - 1) * values.each)
+      if (to === from) continue
+      gl.drawElementsInstanced(gl.TRIANGLES, 6 * most, gl.UNSIGNED_BYTE, 0, aim(gl, from, to))
+      from = to
     }
   }
 
@@ -635,7 +652,6 @@ export function addTrees(map, { folder = 'arboles/', tiles: names, power = 'full
     gl.disable(gl.STENCIL_TEST)
     gl.depthMask(true)
     // Los de cerca llevan tronco y ramas. Los que siguen, solo tronco.
-    const upTo = size => view.cells.filter(({ seen }) => seen > size).length
     const [branches, trunks] = [upTo(BRANCHES), upTo(TRUNK)]
     prepare(gl, kit.wood)
     if (branches > 0) gl.drawArraysInstanced(gl.TRIANGLES, 0, 150, aim(gl, 0, branches))

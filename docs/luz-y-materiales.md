@@ -23,8 +23,9 @@ No reconoce el ahorro de batería en Android ni dentro de otra app, ni un iPhone
 | [Neblina según la distancia](#5-neblina-según-la-distancia), en vez de niebla volumétrica (*volumetric fog*) | Profundidad | sí | sí | **no** | 7 % |
 | [Discos de luz](#6-discos-de-luz-en-las-lámparas) en las lámparas | Noches con luz | sí | sí | **sí** | casi nada |
 | Resplandor de toda la imagen (*bloom*) | Ventanas y letreros que brillan. De día no cambia nada | opcional, de noche | no | **no** | 580 % |
+| [Casas ligeras a lo lejos](../starter/README.md#aligera-las-casas-lejanas) (*level of detail*) | La ciudad se ve desde más lejos | sí | sí | **sí** | ahorra de 10 a 40 % |
 
-El costo es el tiempo de más de la tarjeta gráfica, medido en una Mac con una calle de prueba y una imagen del tamaño de un celular. Sirve para comparar. Todavía no lo hemos medido en un celular.
+El costo es el tiempo de más de la tarjeta gráfica, medido en una Mac con una calle de prueba y una imagen del tamaño de un celular. Sirve para comparar. Todavía no lo hemos medido en un celular. El de las casas ligeras se midió aparte, en dos ciudades de 5 × 5 km hechas con el starter, junto con los dos consejos de abajo sobre MapLibre.
 
 **Una regla para el celular: nada que repase la imagen ya dibujada.** El resplandor, la oclusión en pantalla y los rayos de luz guardan la imagen completa y vuelven a pasar por cada píxel. En la prueba, solo guardarla costó más que dibujar la calle entera.
 
@@ -35,6 +36,8 @@ Otras cosas que ayudan:
 - **Deja fuera los mapas de rugosidad y de relieve.** Con esta luz casi no se notan, ocupan mucha memoria y piden coordenadas de textura.
 - **Dale nombre a cada material.** Si una función prepara varios con `onBeforeCompile`, Three.js los confunde y usa para todos el primero que compila. Hay árboles que salieron del color de los tinacos por eso. `extend`, más abajo, lo resuelve con `customProgramCacheKey`.
 - **Con poca potencia, dibuja 1.5 píxeles por punto en vez de 2.** Son 44 % menos píxeles y los bordes siguen limpios. Quita detalle antes que suavizado.
+- **En MapLibre, deja `line-join` como viene de fábrica.** Con `round`, cada esquina cuesta unos ocho triángulos en vez de dos. En una ciudad plana, la línea suave al pie de las casas costaba más que las casas.
+- **Una capa `fill-extrusion` transparente se dibuja dos veces.** Son sus triángulos por dos, aunque casi no se note. Si solo es una sombra en el suelo, [`look.js`](../starter/look.js) muestra cómo evitar la primera.
 - **Si el ahorro de batería empieza a media visita, esconde capas o modelos completos.** Un material distinto se tiene que compilar y puede trabar la imagen.
 
 ### Anota lo que cuesta cada detalle
@@ -72,8 +75,9 @@ It can't tell battery saving on Android or inside another app, or an old iPhone 
 | [Haze by distance](#5-neblina-según-la-distancia), instead of volumetric fog | Depth | on | on | **off** | 7% |
 | [Discs of light](#6-discos-de-luz-en-las-lámparas) on lamps | Nights with light in them | on | on | **on** | almost nothing |
 | Bloom over the whole picture | Windows and signs that glow. By day it changes nothing | optional, at night | off | **off** | 580% |
+| [Lighter houses far away](../starter/README.md#aligera-las-casas-lejanas) (level of detail) | A city that shows from farther out | on | on | **on** | saves 10 to 40% |
 
-The cost is extra time on the graphics chip, measured on a Mac with a test street and a picture the size of a phone's. Use it to compare. We haven't measured it on a phone yet.
+The cost is extra time on the graphics chip, measured on a Mac with a test street and a picture the size of a phone's. Use it to compare. We haven't measured it on a phone yet. The lighter houses were measured separately, in two 5 × 5 km cities made with the starter, together with the two MapLibre tips below.
 
 **One rule for phones: nothing that goes over the finished picture again.** Bloom, screen-space occlusion and light shafts store the whole picture and visit every pixel once more. In the test, storing it alone cost more than drawing the whole street.
 
@@ -84,6 +88,8 @@ Other things that help:
 - **Leave out roughness and normal maps.** They hardly show in this light, take a lot of memory and need texture coordinates.
 - **Name every material.** If one function prepares several with `onBeforeCompile`, Three.js mixes them up and uses the first one it compiles for all. Some trees came out in the color of the water tanks that way. `extend`, below, solves it with `customProgramCacheKey`.
 - **In low power, draw 1.5 pixels per point instead of 2.** That's 44% fewer pixels, and edges stay clean. Give up detail before smoothing.
+- **In MapLibre, leave `line-join` at its default.** With `round`, each corner costs about eight triangles instead of two. In a flat city, the soft line at the foot of the houses cost more than the houses.
+- **A transparent `fill-extrusion` layer is drawn twice.** That's twice its triangles, even if it hardly shows. If it's only a shadow on the ground, [`look.js`](../starter/look.js) shows how to skip the first pass.
 - **If battery saving starts during a visit, hide whole layers or models.** A different material has to be compiled, and that can make the picture stutter.
 
 ### Write down what each detail costs
