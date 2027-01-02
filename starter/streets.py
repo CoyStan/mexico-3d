@@ -33,8 +33,11 @@ from shapely.ops import substring
 PIECE, BORDER = 1500, 120
 # Las manzanas se acomodan por zonas de este tamaño, y se mueven cuando mucho estos metros.
 ZONE, FARTHEST = 700, 12
-# El monte sigue más allá del rectángulo, y el mar hasta el horizonte, para que no terminen de golpe.
+# El agua y el monte siguen hasta el horizonte, para que no terminen de golpe. Después de AROUND van a grandes
+# rasgos: se quitan las manchas de menos de una hectárea, y las curvas de menos de estos metros. Con más, un río se
+# cortaría.
 AROUND, HORIZON = 2000, 12_000
+SHORE, EDGE = 8, 30
 # Muchos ríos vienen como una línea, porque nadie ha mapeado sus orillas. Se dibujan de este ancho.
 RIVER = 12
 SIDEWALK, CORNER = 1.5, 2.5
@@ -116,7 +119,7 @@ def read_overture(kind):
     """Descarga un tema de Overture. Lo que ya bajó se usa otra vez, y si algo falla el resto sigue."""
     path = downloads / f"{kind}{options.bbox}.geojsonseq"
     if not path.exists():
-        lng, lat = (AROUND if kind in ("water", "land_cover") else BORDER) / scale
+        lng, lat = (HORIZON if kind in ("water", "land_cover") else BORDER) / scale
         around = f"--bbox={west - lng:.5f},{south - lat:.5f},{east + lng:.5f},{north + lat:.5f}"
         partial = path.with_suffix(".part")
         program = shutil.which("overturemaps") or ""
@@ -263,13 +266,17 @@ surroundings, horizon = (area.buffer(metres, join_style="mitre") for metres in (
 rivers = [ground.buffer(RIVER / 2) for ground, about in water
           if about["class"] == "river" and not about.get("is_intermittent") and not ground.area]
 water = overlap(join([*rivers, *(ground.buffer(0) for ground, _ in water)]), horizon)
+sea = cut(water.simplify(SHORE).buffer(0), surroundings)
+water = overlap(water, surroundings)
 # Las clases de suelo se enciman: un claro viene dibujado sobre el bosque que lo rodea.
 # Las que son para mapas de lejos repiten lo mismo a grandes rasgos.
 cover = [(ground.buffer(0), about["subtype"]) for ground, about in cover
          if about["cartography"]["max_zoom"] == 15]
 trees = join([ground for ground, kind in cover if kind in ("forest", "mangrove", "wetland")])
 clear = join([ground for ground, kind in cover if kind in ("shrub", "grass", "crop", "barren")])
-woods = cut(overlap(trees, surroundings), join([clear, water]))
+wild = cut(overlap(trees, horizon), clear)
+woods = cut(overlap(wild, surroundings), water)
+sierra = cut(wild.simplify(EDGE).buffer(0), join([sea, surroundings]))
 
 keys, blocks = [], []
 for path in options.blocks:
@@ -423,7 +430,9 @@ add("camellon", join(medians), 40)
 # Las que se tocan van juntas, o entre una y otra se vería una raya.
 add("banqueta", join([*walks[shapely.intersects(walks, area)], *rooms]), 1)
 add("agua", cut(water, area), 200)
+add("agua", sea, 10_000)
 add("monte", cut(woods, area), 200)
+add("monte", sierra, 10_000)
 
 options.out.write_text('{"type":"FeatureCollection","features":[\n' + ",\n".join(features) + "\n]}\n")
 kinds = Counter(json.loads(feature)["properties"]["tipo"] for feature in features)
