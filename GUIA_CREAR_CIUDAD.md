@@ -56,6 +56,7 @@ Lo que más ayuda, con código abierto de ciudades del registro:
 - **Carga primero lo cercano y libera lo lejano.** [Oaxaca](https://github.com/groobybugs/oaxaca-3d/blob/main/src/cityChunks.ts) divide la ciudad en bloques y los prepara en un worker.
 - **Junta en una malla lo que comparte material** dentro de cada zona y usa instancias para árboles y postes. Menos mallas son menos llamadas de dibujo.
 - **Elige el detalle por el tamaño en pantalla.** [Morelos](https://github.com/LuvazAng/mexico-3d/blob/main/web/public/morelos/ciudad.js) cambia al modelo detallado según cuántos píxeles ocupa un metro.
+- **Cuenta los cuadros solo mientras el mapa se mueve.** Quieto, un celular lento también dibuja 60 por segundo. `keepPace`, de [device.js](starter/device.js), baja la resolución por pasos y recuerda al celular lento para su siguiente visita.
 - **Baja la calidad si el equipo no alcanza.** [Tampico](https://github.com/manuelrdz16/tampico-3d/blob/main/web/src/calidad.js) mide los cuadros y reduce primero la resolución.
 - **Dibuja solo cuando algo cambia.** En una capa propia de MapLibre, llama a `triggerRepaint` cuando haya un cambio y no en cada cuadro.
 
@@ -160,6 +161,7 @@ What helps most, with open code from cities in the registry:
 - **Load what is near first and release what is far.** [Oaxaca](https://github.com/groobybugs/oaxaca-3d/blob/main/src/cityChunks.ts) splits the city into blocks and prepares them in a worker.
 - **Merge what shares a material** into one mesh per area, and use instances for trees and posts. Fewer meshes mean fewer draw calls.
 - **Choose detail by size on screen.** [Morelos](https://github.com/LuvazAng/mexico-3d/blob/main/web/public/morelos/ciudad.js) switches to the detailed model by how many pixels a metre covers.
+- **Count frames only while the map moves.** At rest, a slow phone also draws 60 a second. `keepPace`, from [device.js](starter/device.js), lowers the resolution in steps and remembers a slow phone for its next visit.
 - **Lower the quality when the device can't keep up.** [Tampico](https://github.com/manuelrdz16/tampico-3d/blob/main/web/src/calidad.js) times its frames and reduces resolution first.
 - **Draw only when something changes.** In a custom MapLibre layer, call `triggerRepaint` on a change, not on every frame.
 

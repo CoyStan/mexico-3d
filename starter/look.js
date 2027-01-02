@@ -483,11 +483,22 @@ function addBuildings(map, { source, layer }) {
 /**
  * MapLibre parte el suelo con relieve en cuadros mucho más chicos que los datos de elevación, y desde la
  * banqueta eso es lento. Con 32 por lado se ve igual. Cada relieve nuevo empieza otra vez con 128.
+ *
+ * Las calles las pinta en una imagen por cada pedazo de suelo a la vista. La función que regresa cambia su
+ * resolución: con 1 en vez de 2 ocupan la cuarta parte de la memoria, y las orillas se ven menos finas.
  */
 function simplifyTerrain(map) {
-  map.on('terrain', () => {
-    if (map.terrain) map.terrain.meshSize = 32
-  })
+  let sharpness = 2
+  const apply = () => {
+    const { terrain, painter } = map
+    if (!terrain) return
+    terrain.meshSize = 32
+    terrain.qualityFactor = sharpness
+    // MapLibre toma esta medida al crear el relieve, antes de avisar que ya está.
+    if (painter.renderToTexture) painter.renderToTexture.rttSize = terrain.tileManager.tileSize * sharpness
+    terrain.tileManager.releaseAllRTT?.()
+  }
+  map.on('terrain', apply)
   if (map.getTerrain()) map.setTerrain(map.getTerrain())
   // Antes de que MapLibre 6.23.1 descarte el estilo, separa el relieve. De lo contrario el nuevo
   // contexto intenta reutilizar texturas del anterior y deja huecos en el suelo.
@@ -497,6 +508,11 @@ function simplifyTerrain(map) {
     map.setTerrain(null)
     map.once('webglcontextrestored', () => map.once('style.load', () => map.setTerrain(relief)))
   }, true)
+  return next => {
+    if (next === sharpness) return
+    sharpness = next
+    apply()
+  }
 }
 
 /**
@@ -549,7 +565,7 @@ export function addLook(map, { buildings, streets, power = 'full' }) {
     'horizon-fog-blend': 0.6,
     'fog-ground-blend': 0.5,
   })
-  simplifyTerrain(map)
+  const setSharpness = simplifyTerrain(map)
   const above = map.getLayersOrder()[0]
   map.addLayer({ id: 'suelo', type: 'background', paint: { 'background-color': LAND } }, above)
   if (streets) addStreets(map, streets, above)
@@ -571,6 +587,7 @@ export function addLook(map, { buildings, streets, power = 'full' }) {
     }
     // Sin su número, las casas se dibujan con el shader corto de MapLibre.
     map.setPaintProperty('volumen', 'fill-extrusion-roof-height', details ? describeHouse() : 0)
+    setSharpness(details ? 2 : 1)
   }
   setPower(power)
   return setPower

@@ -22,6 +22,7 @@
 <script type="module">
 // look.js necesita exactamente esta versión de MapLibre.
 import * as maplibregl from 'https://unpkg.com/maplibre-gl@6.23.1/dist/maplibre-gl.mjs'
+import { keepPace } from './device.js'
 import { savingPower, slowDevice } from './device.js'
 import { addLook } from './look.js'
 import { addTrees } from './trees.js'
@@ -116,6 +117,8 @@ map.on('load', () => {
     const { blockLook } = await import('./block-look.js')
     addBlocks(map, 'volumen', { material: blockLook(map) })
   })
+  // Si se mueve trabado, baja la resolución y lo recuerda para la próxima visita.
+  map.once('idle', () => keepPace(map))
   // El ahorro de batería puede empezar a media visita.
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) return

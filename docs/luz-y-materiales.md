@@ -10,7 +10,7 @@ La luz se nota más que el detalle. Una caja bien iluminada ya parece una casa, 
 
 Cada técnica dice qué hacer en tres casos. **Poca potencia** quiere decir una tarjeta gráfica lenta, o un iPhone o iPad que ahorra batería. [`device.js`](../starter/device.js) lo reconoce antes de descargar algo pesado. No lo decidas contando cuadros: en reposo un celular lento también dibuja 60 por segundo, y un iPhone rápido que ahorra batería baja a 30.
 
-No reconoce el ahorro de batería en Android ni dentro de otra app, ni un iPhone viejo que no está ahorrando. Por eso conviene que la versión de celular ya sea ligera.
+No reconoce el ahorro de batería en Android ni dentro de otra app, ni un iPhone viejo que no está ahorrando. Por eso conviene que la versión de celular ya sea ligera. Si de todos modos se mueve trabada, `keepPace` lo nota y lo recuerda para la próxima visita.
 
 | Técnica | Qué aporta | Computadora | Celular | Poca potencia | Costo |
 | --- | --- | --- | --- | --- | ---: |
@@ -22,6 +22,7 @@ No reconoce el ahorro de batería en Android ni dentro de otra app, ni un iPhone
 | [Luz a través de hojas y toldos](#4-luz-a-través-de-hojas-y-toldos) (*subsurface scattering*) | Árboles vivos a contraluz | sí | sí | **sí** | 4 % |
 | [Neblina según la distancia](#5-neblina-según-la-distancia), en vez de niebla volumétrica (*volumetric fog*) | Profundidad | sí | sí | **no** | 7 % |
 | [Discos de luz](#6-discos-de-luz-en-las-lámparas) en las lámparas | Noches con luz | sí | sí | **sí** | casi nada |
+| Calles finas sobre el relieve, en MapLibre | Orillas limpias en una ciudad con cerros | sí | sí | **no** | de 70 a 115 MB de memoria |
 | Resplandor de toda la imagen (*bloom*) | Ventanas y letreros que brillan. De día no cambia nada | opcional, de noche | no | **no** | 580 % |
 
 El costo es el tiempo de más de la tarjeta gráfica, medido en una Mac con una calle de prueba y una imagen del tamaño de un celular. Sirve para comparar. Todavía no lo hemos medido en un celular.
@@ -36,6 +37,8 @@ Otras cosas que ayudan:
 - **Dale nombre a cada material.** Si una función prepara varios con `onBeforeCompile`, Three.js los confunde y usa para todos el primero que compila. Hay árboles que salieron del color de los tinacos por eso. `extend`, más abajo, lo resuelve con `customProgramCacheKey`.
 - **Con poca potencia, dibuja 1.5 píxeles por punto en vez de 2.** Son 44 % menos píxeles y los bordes siguen limpios. Quita detalle antes que suavizado.
 - **Si el ahorro de batería empieza a media visita, esconde capas o modelos completos.** Un material distinto se tiene que compilar y puede trabar la imagen.
+- **Cuenta los cuadros solo mientras el mapa se mueve.** Ahí sí se nota un celular lento. [`keepPace`](../starter/device.js) baja la resolución por pasos, y espera a que el mapa esté quieto porque cambiarla interrumpe un arrastre. La sube una sola vez, para no ir y venir.
+- **Con relieve, cuida la memoria del suelo.** MapLibre pinta las calles en una imagen de 1024 píxeles por lado para cada pedazo a la vista, y suelen ser de 12 a 20. Con 512 bajan de 98 a 28 MB, y de cerca las orillas de las calles se ven ásperas. [`look.js`](../starter/look.js) lo hace solo con poca potencia.
 
 ### Anota lo que cuesta cada detalle
 
@@ -59,7 +62,7 @@ Light shows more than detail. A well-lit box already looks like a house, and a f
 
 Each technique says what to do in three cases. **Low power** means a slow graphics chip, or an iPhone or iPad that is saving battery. [`device.js`](../starter/device.js) recognizes it before anything heavy downloads. Don't decide it by counting frames: a slow phone at rest also draws 60 a second, and a fast iPhone that is saving battery drops to 30.
 
-It can't tell battery saving on Android or inside another app, or an old iPhone that isn't saving. So the phone version should be light already.
+It can't tell battery saving on Android or inside another app, or an old iPhone that isn't saving. So the phone version should be light already. If it still moves in jerks, `keepPace` notices and remembers it for the next visit.
 
 | Technique | What it adds | Computer | Phone | Low power | Cost |
 | --- | --- | --- | --- | --- | ---: |
@@ -71,6 +74,7 @@ It can't tell battery saving on Android or inside another app, or an old iPhone 
 | [Light through leaves and awnings](#4-luz-a-través-de-hojas-y-toldos) (subsurface scattering) | Trees that come alive against the sun | on | on | **on** | 4% |
 | [Haze by distance](#5-neblina-según-la-distancia), instead of volumetric fog | Depth | on | on | **off** | 7% |
 | [Discs of light](#6-discos-de-luz-en-las-lámparas) on lamps | Nights with light in them | on | on | **on** | almost nothing |
+| Fine streets over terrain, in MapLibre | Clean street edges in a city with hills | on | on | **off** | 70 to 115 MB of memory |
 | Bloom over the whole picture | Windows and signs that glow. By day it changes nothing | optional, at night | off | **off** | 580% |
 
 The cost is extra time on the graphics chip, measured on a Mac with a test street and a picture the size of a phone's. Use it to compare. We haven't measured it on a phone yet.
@@ -85,6 +89,8 @@ Other things that help:
 - **Name every material.** If one function prepares several with `onBeforeCompile`, Three.js mixes them up and uses the first one it compiles for all. Some trees came out in the color of the water tanks that way. `extend`, below, solves it with `customProgramCacheKey`.
 - **In low power, draw 1.5 pixels per point instead of 2.** That's 44% fewer pixels, and edges stay clean. Give up detail before smoothing.
 - **If battery saving starts during a visit, hide whole layers or models.** A different material has to be compiled, and that can make the picture stutter.
+- **Count frames only while the map moves.** That's when a slow phone shows. [`keepPace`](../starter/device.js) lowers the resolution in steps, and waits until the map is still because changing it interrupts a drag. It raises it only once, so it never goes back and forth.
+- **With terrain, watch the memory the ground takes.** MapLibre paints the streets into one picture of 1024 pixels a side for each piece of ground in view, usually 12 to 20 of them. At 512 they go from 98 to 28 MB, and up close street edges look rough. [`look.js`](../starter/look.js) does it only in low power.
 
 ### Write down what each detail costs
 
