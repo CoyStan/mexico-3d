@@ -117,9 +117,12 @@ def read_lines(path):
 
 def read_overture(kind):
     """Descarga un tema de Overture. Lo que ya bajó se usa otra vez, y si algo falla el resto sigue."""
-    path = downloads / f"{kind}{options.bbox}.geojsonseq"
+    margin = HORIZON if kind in ("water", "land_cover") else BORDER
+    # El agua y el monte llevan la distancia en el nombre. Antes llegaban a 2 km, y esas descargas ya no alcanzan.
+    name = kind if margin == BORDER else f"{kind}-{margin}"
+    path = downloads / f"{name}{options.bbox}.geojsonseq"
     if not path.exists():
-        lng, lat = (HORIZON if kind in ("water", "land_cover") else BORDER) / scale
+        lng, lat = margin / scale
         around = f"--bbox={west - lng:.5f},{south - lat:.5f},{east + lng:.5f},{north + lat:.5f}"
         partial = path.with_suffix(".part")
         program = shutil.which("overturemaps") or ""

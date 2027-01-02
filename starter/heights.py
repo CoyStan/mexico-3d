@@ -313,12 +313,13 @@ for lng, lat in (cells + .5) / PARTS_PER_DEGREE:
     zone, key = 32600 + int((lng + 180) // 6) + 1, sheet(lng, lat)
     x, y = Transformer.from_crs(4326, zone, always_xy=True).transform(lng, lat)
     left, top = round(x / 10) * 10 - SIDE // 2, round(y / 10) * 10 + SIDE // 2
-    from_inegi, from_google = f"inegi-{key}", f"google-{zone}-{left}-{top}"
-    sheets[from_inegi] = get_inegi, from_inegi, key
     # En la orilla de una zona, a veces Google solo lo tiene en la de junto. Pasa en 323 pueblos, casi todos de
-    # Oaxaca y Veracruz.
+    # Oaxaca y Veracruz. Ahí el nombre lleva las dos zonas, porque las descargas de antes solo buscaban en una.
     east = (lng + 180) % 6
     beside = zone + int(east > 5.7) - int(east < .3)
+    both = zone if beside == zone else f"{zone}-{beside}"
+    from_inegi, from_google = f"inegi-{key}", f"google-{both}-{left}-{top}"
+    sheets[from_inegi] = get_inegi, from_inegi, key
     squares[from_google] = get_google, from_google, zone, left, top, beside
     parts.append((from_inegi, from_google, zone, left, top))
 tasks = [task for name, task in (sheets | squares).items() if not (downloads / f"{name}.tif").exists()]
