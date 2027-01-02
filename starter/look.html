@@ -96,6 +96,9 @@ map.on('load', () => {
     const tiles = city.terrain.tiles.map(tile => tile.includes('://') ? tile : home + tile)
     map.addSource('relieve', { type: 'raster-dem', ...city.terrain, tiles })
     map.setTerrain({ source: 'relieve' })
+    // La dirección redondea la vista, y junto a un cerro la cámara puede quedar adentro. MapLibre la saca al
+    // moverla, aunque sea al mismo lugar.
+    map.once('idle', () => map.jumpTo({}))
   }
   map.addSource('edificios', { type: 'vector', url: tilesUrl(city.tiles), promoteId: 'cvegeo' })
   map.addSource('calles', { type: 'vector', url: tilesUrl(city.streets) })

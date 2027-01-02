@@ -15,6 +15,7 @@ parser.add_argument("--out", type=Path, help="Directorio de trabajo (predetermin
 parser.add_argument("--blocks", help="Opcional. Claves INEGI de tus municipios, p. ej. 12001 o 30193,30028")
 parser.add_argument("--look", action="store_true",
                     help="Opcional. Alturas, colores y calles para un mapa con ventanas. Necesita --blocks")
+parser.add_argument("--terrain", action="store_true", help="Opcional. Relieve, para ciudades con cerros")
 parser.add_argument("--dry-run", action="store_true", help="Muestra los archivos sin escribirlos")
 args = sys.argv[1:]
 # argparse interpreta una lista que empieza con una longitud negativa como una opción.
@@ -43,11 +44,11 @@ draft.update(id=name, name=name.replace("-", " ").title(), center=center,
              engine="MapLibre", data_sources=["Overture Maps"])
 download = f"overturemaps download --bbox={options.bbox} -f geojsonseq --type=building -o buildings.geojsonseq"
 steps, source, extra = [download], "buildings.geojsonseq", ""
+script = {file: shlex.quote(os.path.relpath(root / "starter" / file, out))
+          for file in ("blocks.py", "heights.py", "streets.py", "terrain.py", "trees.py")}
 if options.blocks:
     towns = options.blocks.split(",")
     service = "https://gaia.inegi.org.mx/wscatgeo/v2/geo/mza"
-    script = {file: shlex.quote(os.path.relpath(root / "starter" / file, out))
-              for file in ("blocks.py", "heights.py", "streets.py", "trees.py")}
     outlines = " ".join(f"manzanas-{town}.geojson" for town in towns)
     steps += [f"curl -fsS -o manzanas-{town}.geojson {service}/{town[:2]}/{town[2:]}" for town in towns]
     steps.append(f"python3 {script['blocks.py']} {source} con-manzana.geojsonseq {outlines}")
@@ -76,6 +77,20 @@ if options.look:
     draft["data_sources"] += ["INEGI", "OpenStreetMap", "Google Open Buildings", "ESA WorldCover",
                               "Meta y World Resources Institute"]
 steps.append(build)
+if options.terrain:
+    steps.append(f"python3 {script['terrain.py']} --bbox={options.bbox} --out relieve")
+    # Se describe como una fuente raster-dem de MapLibre. Los zooms son los de terrain.py.
+    config["terrain"] = {
+        "tiles": ["relieve/{z}/{x}/{y}.webp"],
+        "encoding": "terrarium",
+        "tileSize": 256,
+        "minzoom": 9,
+        "maxzoom": 13,
+        "attribution": 'Relieve: INEGI, <a href="https://mapterhorn.com/attribution">© Mapterhorn</a> y '
+                       "Copernicus WorldDEM-30 © DLR e.V. 2010-2014 y © Airbus Defence and Space GmbH "
+                       "2014-2018, provisto por COPERNICUS, la Unión Europea y la ESA",
+    }
+    draft["data_sources"] += ["Copernicus GLO-30"] if options.look else ["INEGI", "Copernicus GLO-30"]
 if options.look:
     # Al final, porque la ciudad ya se puede abrir sin sus árboles.
     steps.append(f"python3 {script['trees.py']} --bbox={options.bbox} --buildings {source} "

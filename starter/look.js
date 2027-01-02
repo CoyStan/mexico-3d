@@ -489,6 +489,12 @@ function simplifyTerrain(map) {
     if (map.terrain) map.terrain.meshSize = 32
   })
   if (map.getTerrain()) map.setTerrain(map.getTerrain())
+  // Si un celular le quita los gráficos a la página, MapLibre 6.23.1 deja huecos en el suelo con relieve.
+  // Se quitan al ponerlo de nuevo.
+  map.on('webglcontextrestored', () => map.once('idle', () => {
+    const relief = map.getTerrain()
+    if (relief) map.setTerrain(null).setTerrain(relief)
+  }))
 }
 
 /**
